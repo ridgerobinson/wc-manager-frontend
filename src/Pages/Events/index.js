@@ -14,6 +14,8 @@ import DialogActions from '@mui/material/DialogActions';
 import DialogContent from '@mui/material/DialogContent';
 import DialogContentText from '@mui/material/DialogContentText';
 import DialogTitle from '@mui/material/DialogTitle';
+import Checkbox from '@mui/material/Checkbox';
+import FormControlLabel from '@mui/material/FormControlLabel';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 
@@ -24,10 +26,11 @@ const columns = withMinWidths([
     { field: 'teamname', headerName: 'Team', flex: 2, minWidth: 150 },
     { field: 'competitionname', headerName: 'Competition', flex: 1, minWidth: 140 },
     { field: 'seasonname', headerName: 'Season', flex: 1, minWidth: 110 },
-    { field: 'rosterlimit', headerName: 'Roster Limit', flex: 1 }
+    { field: 'rosterlimit', headerName: 'Roster Limit', flex: 1 },
+    { field: 'isfirstteam', headerName: 'First Team', flex: 1, valueFormatter: params => params.value ? 'Yes' : 'No' }
 ]);
 
-const ShowEditPopup_Data_Init = { id: 0, hexcode: '', competitionid: 0, competitionname: '', seasonid: 0, seasonname: '', teamid: 0, teamname: '', rosterlimit: '', delete_warning: false };
+const ShowEditPopup_Data_Init = { id: 0, hexcode: '', competitionid: 0, competitionname: '', seasonid: 0, seasonname: '', teamid: 0, teamname: '', rosterlimit: '', isfirstteam: false, delete_warning: false };
 
 class Events extends React.Component {
     state = {
@@ -62,6 +65,13 @@ class Events extends React.Component {
     
     componentDidMount() {
         this.onLoadEvents({});
+    }
+
+    onChangeIsFirstTeam = event => {
+        var ShowEditPopup_Data = { ...this.state.ShowEditPopup_Data };
+        ShowEditPopup_Data.isfirstteam = event.target.checked;
+
+        this.setState({ ShowEditPopup_Data });
     }
 
     onChangeColor = hexcode => {
@@ -120,9 +130,9 @@ class Events extends React.Component {
     onInsertEditEvent = event => {
         event.preventDefault();
 
-        var { hexcode: Color, competitionid: CompetitionId, eventid: EventId, rosterlimit: RosterLimit, seasonid: SeasonId, teamid: TeamId } = this.state.ShowEditPopup_Data;
+        var { hexcode: Color, competitionid: CompetitionId, eventid: EventId, isfirstteam: IsFirstTeam, rosterlimit: RosterLimit, seasonid: SeasonId, teamid: TeamId } = this.state.ShowEditPopup_Data;
 
-        this.props.InsertEditEvent({ Color, CompetitionId, EventId, RosterLimit: +RosterLimit, SeasonId, TeamId }).then(() => {
+        this.props.InsertEditEvent({ Color, CompetitionId, EventId, IsFirstTeam: !!IsFirstTeam, RosterLimit: +RosterLimit, SeasonId, TeamId }).then(() => {
             this.onToggleShowEditPopup({});
             this.onLoadEvents({});
         });
@@ -449,6 +459,13 @@ class Events extends React.Component {
                         <Box sx={{ height: 20 }} />
 
                         {this.renderAutocompleteList_Teams()}
+
+                        <Box sx={{ height: 12 }} />
+
+                        <FormControlLabel
+                            control={<Checkbox checked={!!ShowEditPopup_Data.isfirstteam} onChange={this.onChangeIsFirstTeam} />}
+                            label="First team in this competition"
+                        />
                     </DialogContent>
 
                     <DialogActions sx={{ flexWrap: 'wrap', gap: 1, px: 3, py: 1.5 }}>

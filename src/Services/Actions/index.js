@@ -328,10 +328,10 @@ export const GetMatchEventTypes = () => async dispatch => {
     return {};
 }
 
-export const GetMatches = ({ CompetitionIds, DateRange, EndDate, EventIds, GetAll, OpponentIds, SeasonIds, StartDate, TeamIds, PageNo, PageSize }) => async dispatch => {
+export const GetMatches = ({ CompetitionIds, DateRange, EndDate, EventIds, GetAll, OpponentIds, SeasonIds, StartDate, TeamIds, TeamLevel, PageNo, PageSize }) => async dispatch => {
     dispatch({ type: TRYING_GET_DATA });
   
-    var data = { CompetitionIds, DateRange, EndDate, EventIds, GetAll, OpponentIds, SeasonIds, StartDate, TeamIds, PageNo, PageSize };
+    var data = { CompetitionIds, DateRange, EndDate, EventIds, GetAll, OpponentIds, SeasonIds, StartDate, TeamIds, TeamLevel, PageNo, PageSize };
   
     const response = await axiosInstance.post(`${BASE_API}matches/matches`, { ...data });
   
@@ -382,10 +382,10 @@ export const GetMatchTypes = ({ GetAll = 0, PageNo, PageSize }) => async dispatc
     return {};
 }
 
-export const GetOverallStats = ({ CompetitionIds, EndDate, EventIds, HideFriendlies, OpponentIds, SeasonIds, StartDate, TeamIds }) => async dispatch => {
+export const GetOverallStats = ({ CompetitionIds, EndDate, EventIds, HideFriendlies, OpponentIds, SeasonIds, StartDate, TeamIds, TeamLevel }) => async dispatch => {
     dispatch({ type: TRYING_GET_DATA });
   
-    var data = { CompetitionIds, EndDate, EventIds, HideFriendlies, OpponentIds, SeasonIds, StartDate, TeamIds };
+    var data = { CompetitionIds, EndDate, EventIds, HideFriendlies, OpponentIds, SeasonIds, StartDate, TeamIds, TeamLevel };
   
     const response = await axiosInstance.post(`${BASE_API}stats/overallStats`, { ...data });
   
@@ -508,10 +508,10 @@ export const InsertEditCompetition = ({ CompetitionId, CompetitionName }) => asy
     return {};
 }
 
-export const InsertEditEvent = ({ Color, CompetitionId, EventId, RosterLimit, SeasonId, TeamId }) => async dispatch => {
+export const InsertEditEvent = ({ Color, CompetitionId, EventId, IsFirstTeam, RosterLimit, SeasonId, TeamId }) => async dispatch => {
     dispatch({ type: TRYING_GET_DATA });
   
-    var data = { Color, CompetitionId, EventId, RosterLimit, SeasonId, TeamId };
+    var data = { Color, CompetitionId, EventId, IsFirstTeam, RosterLimit, SeasonId, TeamId };
   
     const response = await axiosInstance.post(`${BASE_API}events/insertEditEvent`, { ...data }, { showSuccessToast: true });
   

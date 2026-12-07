@@ -5,6 +5,7 @@ import { GetCompetitions, GetEvents, GetOverallStats, GetSeasons, GetTeams } fro
 import { DataGrid } from '@mui/x-data-grid';
 
 import CollapsibleFilters from '../../Components/CollapsibleFilters';
+import TeamLevelToggle, { getSavedTeamLevel } from '../../Components/TeamLevelToggle';
 import RecordCard from '../../Components/RecordCard';
 import { withMinWidths } from '../../Utils/gridColumns';
 
@@ -57,7 +58,7 @@ const playerStatsColumns = withMinWidths([
     { field: 'captains', headerName: 'Capt', flex: 1 }
 ]);
 
-const FILTERS_INIT = { Competitions: [], Events: [], HideFriendlies: true, Seasons: [], Teams: [], TeamsOpponents: [], StartDate: null, EndDate: null };
+const FILTERS_INIT = { Competitions: [], Events: [], HideFriendlies: true, Seasons: [], Teams: [], TeamsOpponents: [], StartDate: null, EndDate: null, TeamLevel: getSavedTeamLevel() };
 
 class Players extends React.Component {
     state = {
@@ -128,6 +129,12 @@ class Players extends React.Component {
         this.setState({ Filters }, () => this.onLoadStatistics());
     }
 
+    onChangeTeamLevel = TeamLevel => {
+        var Filters = { ...this.state.Filters, TeamLevel };
+
+        this.setState({ Filters }, () => this.onLoadStatistics());
+    }
+
     onChangeHideFriendlies = event => {
         var Filters = { ...this.state.Filters };
         Filters.HideFriendlies = event.target.checked;
@@ -169,7 +176,7 @@ class Players extends React.Component {
     }
 
     onLoadStatistics = () => {
-        var { Competitions, EndDate, Events, HideFriendlies, Seasons, StartDate, Teams, TeamsOpponents } = this.state.Filters;
+        var { Competitions, EndDate, Events, HideFriendlies, Seasons, StartDate, Teams, TeamLevel, TeamsOpponents } = this.state.Filters;
 
         var CompetitionIds = Competitions.map(({ competitionid }) => competitionid);
         var EventIds = Events.map(({ eventid }) => eventid);
@@ -177,7 +184,7 @@ class Players extends React.Component {
         var SeasonIds = Seasons.map(({ seasonid }) => seasonid);
         var TeamIds = Teams.map(({ teamid }) => teamid);
 
-        this.props.GetOverallStats({ CompetitionIds, EndDate, EventIds, HideFriendlies, OpponentIds, SeasonIds, StartDate, TeamIds }).then(({ OverallStats, PlayerStats }) => {
+        this.props.GetOverallStats({ CompetitionIds, EndDate, EventIds, HideFriendlies, OpponentIds, SeasonIds, StartDate, TeamIds, TeamLevel }).then(({ OverallStats, PlayerStats }) => {
             this.setState({ OverallStats, PlayerStats });
         });
     }
@@ -521,7 +528,11 @@ class Players extends React.Component {
                 </FormControl>
                 </CollapsibleFilters>
 
-                <Box sx={{ height: { xs: 24, sm: 60 } }} />
+                <Box sx={{ height: 12 }} />
+
+                <TeamLevelToggle value={Filters.TeamLevel} onChange={this.onChangeTeamLevel} />
+
+                <Box sx={{ height: { xs: 24, sm: 48 } }} />
 
                 <Typography variant="h5" gutterBottom>
                     Overall Team Stats

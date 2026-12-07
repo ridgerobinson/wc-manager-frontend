@@ -5,6 +5,7 @@ import { DeleteMatch, GetCompetitions, GetEvents, GetLocations, GetMatches, GetM
 
 import Calendar from '../../Components/Calendar';
 import CollapsibleFilters from '../../Components/CollapsibleFilters';
+import TeamLevelToggle, { getSavedTeamLevel } from '../../Components/TeamLevelToggle';
 import ScoreInput from '../../Components/ScoreInput';
 import { withMinWidths } from '../../Utils/gridColumns';
 
@@ -98,7 +99,8 @@ const FILTERS_INIT = { Competitions: [], EndDate: dayjs().endOf('month').endOf('
 
 class Matches extends React.Component {
     state = {
-        CalendarType: localStorage.getItem('Matches_CalendarType') || 'Calendar',
+        CalendarType: 'List', // always open in list view; the calendar is one click away
+        TeamLevel: getSavedTeamLevel(),
         CalendarMatches: {
             Matches: [],
             TotalRecords: 0
@@ -382,7 +384,7 @@ class Matches extends React.Component {
         var SeasonIds = Seasons.map(({ seasonid }) => seasonid);
         var TeamIds = Teams.map(({ teamid }) => teamid);
 
-        this.props.GetMatches({ CompetitionIds, EndDate, EventIds, GetAll: 1, SeasonIds, StartDate, TeamIds }).then(({ Matches, TotalRecords }) => {
+        this.props.GetMatches({ CompetitionIds, EndDate, EventIds, GetAll: 1, SeasonIds, StartDate, TeamIds, TeamLevel: this.state.TeamLevel }).then(({ Matches, TotalRecords }) => {
             Matches = Matches.map(({ matchdate, matchend, ...rest }) => ({ ...rest, matchdate: new Date(matchdate), matchend: new Date(matchend) }));
 
             var CalendarMatches = { ...this.state.CalendarMatches, Matches, TotalRecords };
@@ -394,7 +396,8 @@ class Matches extends React.Component {
         PageNo = PageNo !== undefined ? PageNo : this.state.FutureMatches.PageNo;
         PageSize = PageSize !== undefined ? PageSize : this.state.FutureMatches.PageSize;
 
-        var FutureMatches = { ...this.state.FutureMatches, PageNo, PageSize };
+        // Each table tracks its own loading state, so paging one doesn't show a spinner on the others
+        var FutureMatches = { ...this.state.FutureMatches, PageNo, PageSize, Loading: true };
 
         // if (Increment) PageNo++;
 
@@ -409,10 +412,10 @@ class Matches extends React.Component {
 
             PageNo++;
 
-            this.props.GetMatches({ CompetitionIds, DateRange: 'Future', EventIds, SeasonIds, OpponentIds, PageNo, PageSize, TeamIds }).then(({ Matches, IsMoreResults, TotalRecords }) => {
-                FutureMatches = { ...this.state.FutureMatches, Matches, IsMoreResults, TotalRecords };
+            this.props.GetMatches({ CompetitionIds, DateRange: 'Future', EventIds, SeasonIds, OpponentIds, PageNo, PageSize, TeamIds, TeamLevel: this.state.TeamLevel }).then(({ Matches, IsMoreResults, TotalRecords }) => {
+                FutureMatches = { ...this.state.FutureMatches, Matches, IsMoreResults, TotalRecords, Loading: false };
                 this.setState({ FutureMatches });
-            });
+            }).catch(() => this.setState({ FutureMatches: { ...this.state.FutureMatches, Loading: false } }));
         });
     }
     
@@ -420,7 +423,8 @@ class Matches extends React.Component {
         PageNo = PageNo !== undefined ? PageNo : this.state.PastMatches.PageNo;
         PageSize = PageSize !== undefined ? PageSize : this.state.PastMatches.PageSize;
 
-        var PastMatches = { ...this.state.PastMatches, PageNo, PageSize };
+        // Each table tracks its own loading state, so paging one doesn't show a spinner on the others
+        var PastMatches = { ...this.state.PastMatches, PageNo, PageSize, Loading: true };
 
         // if (Increment) PageNo++;
 
@@ -435,10 +439,10 @@ class Matches extends React.Component {
 
             PageNo++;
 
-            this.props.GetMatches({ CompetitionIds, DateRange: 'Past', EventIds, SeasonIds, OpponentIds, PageNo, PageSize, TeamIds }).then(({ Matches, IsMoreResults, TotalRecords }) => {
-                PastMatches = { ...this.state.PastMatches, Matches, IsMoreResults, TotalRecords };
+            this.props.GetMatches({ CompetitionIds, DateRange: 'Past', EventIds, SeasonIds, OpponentIds, PageNo, PageSize, TeamIds, TeamLevel: this.state.TeamLevel }).then(({ Matches, IsMoreResults, TotalRecords }) => {
+                PastMatches = { ...this.state.PastMatches, Matches, IsMoreResults, TotalRecords, Loading: false };
                 this.setState({ PastMatches });
-            });
+            }).catch(() => this.setState({ PastMatches: { ...this.state.PastMatches, Loading: false } }));
         });
     }
     
@@ -446,7 +450,8 @@ class Matches extends React.Component {
         PageNo = PageNo !== undefined ? PageNo : this.state.PostponedMatches.PageNo;
         PageSize = PageSize !== undefined ? PageSize : this.state.PostponedMatches.PageSize;
 
-        var PostponedMatches = { ...this.state.PostponedMatches, PageNo, PageSize };
+        // Each table tracks its own loading state, so paging one doesn't show a spinner on the others
+        var PostponedMatches = { ...this.state.PostponedMatches, PageNo, PageSize, Loading: true };
 
         // if (Increment) PageNo++;
 
@@ -461,10 +466,10 @@ class Matches extends React.Component {
 
             PageNo++;
 
-            this.props.GetMatches({ CompetitionIds, DateRange: 'Postponed', EventIds, SeasonIds, OpponentIds, PageNo, PageSize, TeamIds }).then(({ Matches, IsMoreResults, TotalRecords }) => {
-                PostponedMatches = { ...this.state.PostponedMatches, Matches, IsMoreResults, TotalRecords };
+            this.props.GetMatches({ CompetitionIds, DateRange: 'Postponed', EventIds, SeasonIds, OpponentIds, PageNo, PageSize, TeamIds, TeamLevel: this.state.TeamLevel }).then(({ Matches, IsMoreResults, TotalRecords }) => {
+                PostponedMatches = { ...this.state.PostponedMatches, Matches, IsMoreResults, TotalRecords, Loading: false };
                 this.setState({ PostponedMatches });
-            });
+            }).catch(() => this.setState({ PostponedMatches: { ...this.state.PostponedMatches, Loading: false } }));
         });
     }
 
@@ -475,9 +480,14 @@ class Matches extends React.Component {
         this.setState({ ShowEditPopup_Data });
     }
 
+    onChangeTeamLevel = TeamLevel => {
+        // Back to the first page of each list, since the result sets change
+        var reset = key => ({ ...this.state[key], PageNo: 0 });
+        this.setState({ TeamLevel, FutureMatches: reset('FutureMatches'), PastMatches: reset('PastMatches'), PostponedMatches: reset('PostponedMatches') }, () => this.onLoadAllMatches());
+    }
+
     onToggleMatchTypeSelection = (event, CalendarType) => {
         if (CalendarType !== null) this.setState({ CalendarType }, () => {
-            localStorage.setItem('Matches_CalendarType', CalendarType);
             this.onLoadAllMatches();
         });
     }
@@ -1243,7 +1253,7 @@ class Matches extends React.Component {
     }
 
     renderFutureMatchesTable = () => {
-        var { Matches, PageNo, PageSize, TotalRecords } = this.state.FutureMatches;
+        var { Loading, Matches, PageNo, PageSize, TotalRecords } = this.state.FutureMatches;
 
         return (
             <DataGrid
@@ -1251,7 +1261,7 @@ class Matches extends React.Component {
                 rows={Matches}
                 columns={futureMatchesColumns}
                 getRowId={row => row.matchid}
-                loading={this.props.TryingGetData}
+                loading={!!Loading}
                 pagination
                 paginationMode="server"
                 rowCount={TotalRecords}
@@ -1268,7 +1278,7 @@ class Matches extends React.Component {
     }
 
     renderPastMatchesTable = () => {
-        var { Matches, PageNo, PageSize, TotalRecords } = this.state.PastMatches;
+        var { Loading, Matches, PageNo, PageSize, TotalRecords } = this.state.PastMatches;
 
         return (
             <DataGrid
@@ -1276,7 +1286,7 @@ class Matches extends React.Component {
                 rows={Matches}
                 columns={pastMatchesColumns}
                 getRowId={row => row.matchid}
-                loading={this.props.TryingGetData}
+                loading={!!Loading}
                 pagination
                 paginationMode="server"
                 rowCount={TotalRecords}
@@ -1293,7 +1303,7 @@ class Matches extends React.Component {
     }
 
     renderPostponedMatchesTable = () => {
-        var { Matches, PageNo, PageSize, TotalRecords } = this.state.PostponedMatches;
+        var { Loading, Matches, PageNo, PageSize, TotalRecords } = this.state.PostponedMatches;
 
         return (
             <DataGrid
@@ -1301,7 +1311,7 @@ class Matches extends React.Component {
                 rows={Matches}
                 columns={postponedMatchesColumns}
                 getRowId={row => row.matchid}
-                loading={this.props.TryingGetData}
+                loading={!!Loading}
                 pagination
                 paginationMode="server"
                 rowCount={TotalRecords}
@@ -1427,7 +1437,11 @@ class Matches extends React.Component {
                 </Grid>
                 </CollapsibleFilters>
 
-                <Box sx={{ height: { xs: 16, sm: 40 } }} />
+                <Box sx={{ height: 12 }} />
+
+                <TeamLevelToggle value={this.state.TeamLevel} onChange={this.onChangeTeamLevel} />
+
+                <Box sx={{ height: { xs: 16, sm: 32 } }} />
 
                 <Button
                     color="primary"
