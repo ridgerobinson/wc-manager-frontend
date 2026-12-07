@@ -14,10 +14,11 @@ import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 
 import AssistNetwork from '../../Components/AssistNetwork';
+import SeasonTrend from '../../Components/SeasonTrend';
 import CollapsibleFilters from '../../Components/CollapsibleFilters';
 import TeamLevelToggle, { getSavedTeamLevel } from '../../Components/TeamLevelToggle';
 import { withMinWidths } from '../../Utils/gridColumns';
-import { getAssistNetwork, getPlayerImpact, getRecapLink, getSeasonList } from '../../Services/insightsApi';
+import { getAssistNetwork, getPlayerImpact, getRecapLink, getSeasonList, getSeasonTrend } from '../../Services/insightsApi';
 
 const MIN_APPS_OPTIONS = [ 5, 10, 20, 40 ];
 
@@ -147,6 +148,9 @@ export default function Insights() {
     };
     const filterKey = JSON.stringify(filters);
 
+    // The trend always covers every season; the team and friendlies filters still apply
+    const trendFilters = { TeamLevel: teamLevel, HideFriendlies: hideFriendlies ? 1 : 0 };
+    const trend = useAsync(() => getSeasonTrend(trendFilters), [ JSON.stringify(trendFilters) ]);
     const network = useAsync(() => getAssistNetwork(filters), [ filterKey ]);
     const impact = useAsync(() => getPlayerImpact({ ...filters, MinApps: minApps }), [ filterKey, minApps ]);
 
@@ -188,6 +192,10 @@ export default function Insights() {
             </CollapsibleFilters>
 
             <Box sx={{ height: { xs: 16, sm: 24 } }} />
+
+            <Section title="Season trend" subtitle="Every season, whatever seasons are picked above. The team and friendlies filters apply.">
+                {trend.loading ? <Loading /> : trend.error ? <Alert severity="error">{trend.error}</Alert> : <SeasonTrend seasons={trend.data} />}
+            </Section>
 
             <Section title="Assist network" subtitle="Who sets up whom.">
                 {network.loading ? <Loading /> : network.error ? <Alert severity="error">{network.error}</Alert> : <AssistNetwork data={network.data} />}
