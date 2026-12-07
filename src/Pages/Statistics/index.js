@@ -4,6 +4,12 @@ import { GetCompetitions, GetEvents, GetOverallStats, GetSeasons, GetTeams } fro
 
 import { DataGrid } from '@mui/x-data-grid';
 
+import CollapsibleFilters from '../../Components/CollapsibleFilters';
+import RecordCard from '../../Components/RecordCard';
+import { withMinWidths } from '../../Utils/gridColumns';
+
+import Button from '@mui/material/Button';
+
 import Autocomplete from '@mui/material/Autocomplete';
 import Box from '@mui/material/Box';
 import CircularProgress from '@mui/material/CircularProgress';
@@ -18,7 +24,7 @@ import FormGroup from '@mui/material/FormGroup';
 import FormControlLabel from '@mui/material/FormControlLabel';
 import Switch from '@mui/material/Switch';
 
-const overallStatsColumns = [
+const overallStatsColumns = withMinWidths([
     { field: 'gamesplayed', headerName: 'GP', flex: 1 },
     { field: 'wins', headerName: 'W', flex: 1 },
     { field: 'ties', headerName: 'T', flex: 1 },
@@ -30,24 +36,26 @@ const overallStatsColumns = [
     { field: 'goalsforpg', headerName: 'GF PG', flex: 1 },
     { field: 'goalsagainstpg', headerName: 'GA PG', flex: 1 },
     { field: 'goaldifferencepg', headerName: 'GD PG', flex: 1 }
-];
+]);
 
-const playerStatsColumns = [
+const playerStatsColumns = withMinWidths([
     {
         field: 'Rank',
         headerName: '#',
-        width: 70,
+        width: 48,
+        minWidth: 48,
+        sortable: false,
         valueGetter: (params) => `${params.api.getRowIndex(params.id) + 1}`, // Row number
     },
-    { field: 'playername', headerName: 'Player', flex: 2 },
-    { field: 'gamesplayed', headerName: 'Games', flex: 1 },
+    { field: 'playername', headerName: 'Player', flex: 2, minWidth: 150 },
+    { field: 'gamesplayed', headerName: 'GP', description: 'Games played', flex: 1 },
     { field: 'goals', headerName: 'Goals', flex: 1 },
     { field: 'assists', headerName: 'Assists', flex: 1 },
     { field: 'goalcontributions', headerName: 'GC', flex: 1 },
     { field: 'goalcontributionspg', headerName: 'GC PG', flex: 1 },
     { field: 'moms', headerName: 'MOM', flex: 1 },
     { field: 'captains', headerName: 'Capt', flex: 1 }
-];
+]);
 
 const FILTERS_INIT = { Competitions: [], Events: [], HideFriendlies: true, Seasons: [], Teams: [], TeamsOpponents: [], StartDate: null, EndDate: null };
 
@@ -445,12 +453,11 @@ class Players extends React.Component {
     renderStatisticsTable = () => {
         var { Filters, OverallStats, PlayerStats } = this.state;
 
+        var ActiveFilterCount = Filters.Competitions.length + Filters.Events.length + Filters.Seasons.length + Filters.Teams.length + Filters.TeamsOpponents.length + (Filters.StartDate && Filters.EndDate ? 1 : 0);
+
         return (
             <>
-                <Typography variant="h6" gutterBottom>
-                    Filters
-                </Typography>
-
+                <CollapsibleFilters activeCount={ActiveFilterCount}>
                 <Grid container spacing={2}>
                     <Grid item xs={12} sm={6}>
                         <Paper elevation={3} style={{ padding: 16 }}>
@@ -492,9 +499,11 @@ class Players extends React.Component {
                             {this.renderAutocompleteList_TeamsOpponents()}
                         </Paper> */}
                         <Paper elevation={3} style={{ padding: 16 }}>
-                            <input type="date" value={Filters.StartDate} onChange={event => this.onChangeDatePicker({ event, FilterName: 'StartDate' })} />
-                            <input type="date" value={Filters.EndDate} onChange={event => this.onChangeDatePicker({ event, FilterName: 'EndDate' })} />
-                            <Typography onClick={this.onResetDatePicker}>Reset date?</Typography>
+                            <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 2, alignItems: 'center' }}>
+                                <TextField type="date" label="Start date" size="small" InputLabelProps={{ shrink: true }} sx={{ flex: '1 1 140px' }} value={Filters.StartDate || ''} onChange={event => this.onChangeDatePicker({ event, FilterName: 'StartDate' })} />
+                                <TextField type="date" label="End date" size="small" InputLabelProps={{ shrink: true }} sx={{ flex: '1 1 140px' }} value={Filters.EndDate || ''} onChange={event => this.onChangeDatePicker({ event, FilterName: 'EndDate' })} />
+                                <Button size="small" onClick={this.onResetDatePicker}>Reset dates</Button>
+                            </Box>
                         </Paper>
                     </Grid>
                 </Grid>
@@ -506,12 +515,13 @@ class Players extends React.Component {
                     <FormGroup>
                         <FormControlLabel
                             control={<Switch checked={Filters.HideFriendlies} onChange={this.onChangeHideFriendlies} name="hide_friendlies" />}
-                            label="ON"
+                            label={Filters.HideFriendlies ? 'ON' : 'OFF'}
                         />
                     </FormGroup>
                 </FormControl>
+                </CollapsibleFilters>
 
-                <Box sx={{ height: 60 }} />
+                <Box sx={{ height: { xs: 24, sm: 60 } }} />
 
                 <Typography variant="h5" gutterBottom>
                     Overall Team Stats
@@ -519,16 +529,16 @@ class Players extends React.Component {
 
                 <Box sx={{ height: 20 }} />
 
-                <DataGrid
-                    autoHeight
+                <RecordCard
+                    minColumnWidth={80}
                     rows={OverallStats}
                     columns={overallStatsColumns}
                     getRowId={row => row.id}
                     loading={this.props.TryingGetData}
-                    hideFooterPagination
+                    hideFooter
                 />
 
-                <Box sx={{ height: 60 }} />
+                <Box sx={{ height: { xs: 32, sm: 60 } }} />
 
                 <Typography variant="h5" gutterBottom>
                     Player Stats ({`${PlayerStats.length}`})
@@ -543,6 +553,7 @@ class Players extends React.Component {
                     getRowId={row => row.playerid}
                     loading={this.props.TryingGetData}
                     hideFooterPagination
+                    hideFooterSelectedRowCount
                     onRowClick={({ row }) => window.open(`/players/${row.playerid}`, '_blank').focus()}
                 />
             </>

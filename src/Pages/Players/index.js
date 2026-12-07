@@ -3,11 +3,12 @@ import { connect } from 'react-redux';
 import { DeletePlayer, GetPlayers, InsertEditPlayer } from '../../Services/Actions';
 import history from '../../history';
 
-import { DataGrid } from '@mui/x-data-grid';
+import DataGrid from '../../Components/ResponsiveDataGrid';
+import { withMinWidths } from '../../Utils/gridColumns';
 
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
-import Dialog from '@mui/material/Dialog';
+import Dialog from '../../Components/ResponsiveDialog';
 import DialogActions from '@mui/material/DialogActions';
 import DialogContent from '@mui/material/DialogContent';
 import DialogContentText from '@mui/material/DialogContentText';
@@ -17,12 +18,12 @@ import TextField from '@mui/material/TextField';
 
 import AddIcon from '@mui/icons-material/LibraryAdd';
 
-const columns = [
+const columns = withMinWidths([
     { field: 'playerid', headerName: 'Id', width: 70 },
-    { field: 'playername', headerName: 'Player', flex: 2 },
-    { field: 'playeremail', headerName: 'Email', flex: 1 },
+    { field: 'playername', headerName: 'Player', flex: 2, minWidth: 150 },
+    { field: 'playeremail', headerName: 'Email', flex: 1, minWidth: 180 },
     { field: 'playerphone', headerName: 'Phone', flex: 1 }
-];
+]);
 
 const ShowEditPopup_Data_Init = { id: 0, playeremail: '', playername: '', playerphone: '', delete_warning: false, matchingplayer_warning: false };
 
@@ -144,6 +145,7 @@ class Players extends React.Component {
                 autoHeight
                 rows={Players}
                 columns={columns}
+                mobileHiddenFields={['playerid']}
                 getRowId={row => row.playerid}
                 loading={this.props.TryingGetData}
                 pagination
@@ -183,7 +185,7 @@ class Players extends React.Component {
     
                         <DialogActions>
                             <Button onClick={this.onResetPlayer}>Cancel</Button>
-                            <Button variant="outlined" color="error" type="delete" onClick={this.onAddSameNamePlayer}>Add</Button>
+                            <Button variant="outlined" color="error" type="button" onClick={this.onAddSameNamePlayer}>Add</Button>
                         </DialogActions>
                     </Dialog>
                 </React.Fragment>
@@ -207,7 +209,7 @@ class Players extends React.Component {
     
                         <DialogActions>
                             <Button onClick={this.onToggleShowEditPopup}>Cancel</Button>
-                            <Button variant="outlined" color="error" type="delete" onClick={this.onDeletePlayer}>Delete</Button>
+                            <Button variant="outlined" color="error" type="button" onClick={this.onDeletePlayer}>Delete</Button>
                         </DialogActions>
                     </Dialog>
                 </React.Fragment>
@@ -232,10 +234,13 @@ class Players extends React.Component {
                 >
                     <DialogTitle>{IsEditing ? 'Edit' : 'Insert'} Player</DialogTitle>
 
+                    <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 1, px: 3, pb: 1 }}>
+
                     {
                         !!IsEditing &&
                         <Link
                             component="button"
+                            type="button"
                             variant="body2"
                             onClick={() => history.push(`/players/${ShowEditPopup_Data.playerid}`)}
                         >
@@ -247,12 +252,14 @@ class Players extends React.Component {
                         !!IsEditing &&
                         <Link
                             component="button"
+                            type="button"
                             variant="body2"
                             onClick={() => window.open(`/players/${ShowEditPopup_Data.playerid}`, '_blank').focus()}
                         >
                             View player details in new tab
                         </Link>
                     }
+                    </Box>
 
                     <DialogContent>
                         <DialogContentText>{IsEditing ? 'Edit' : 'Insert'} the player details here</DialogContentText>
@@ -295,10 +302,10 @@ class Players extends React.Component {
                         />
                     </DialogContent>
 
-                    <DialogActions>
+                    <DialogActions sx={{ flexWrap: 'wrap', gap: 1, px: 3, py: 1.5 }}>
+                        {IsEditing && <Button variant="outlined" color="error" type="button" onClick={this.onDeletePlayer_ShowWarning} sx={{ mr: 'auto' }}>Delete</Button>}
                         <Button onClick={this.onToggleShowEditPopup}>Cancel</Button>
-                        <Button variant="contained" color="primary" disabled={Disabled} type="submit">{IsEditing ? 'Edit' : 'Insert'}</Button>
-                        {IsEditing && <Button variant="outlined" color="error" type="delete" onClick={this.onDeletePlayer_ShowWarning}>Delete player</Button>}
+                        <Button variant="contained" color="primary" disabled={Disabled} type="submit">{IsEditing ? 'Save' : 'Insert'}</Button>
                     </DialogActions>
                 </Dialog>
             </React.Fragment>
@@ -309,6 +316,7 @@ class Players extends React.Component {
         return (
             <>
                 <TextField
+                    sx={{ width: { xs: '100%', sm: 320 } }}
                     label="Search by player name"
                     value={this.state.SearchName}
                     onChange={this.onChangeName_Search}

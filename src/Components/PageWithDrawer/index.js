@@ -12,6 +12,7 @@ import IconButton from '@mui/material/IconButton';
 import Container from '@mui/material/Container';
 import MenuIcon from '@mui/icons-material/Menu';
 import ChevronLeftIcon from '@mui/icons-material/ChevronLeft';
+import useMediaQuery from '@mui/material/useMediaQuery';
 import { mainListItems } from './listItems';
 
 const drawerWidth = 240;
@@ -78,25 +79,55 @@ const GetPageTitleFromPathname = CurrentPathname => {
     return PageTitle;
 }
 
-// TODO remove, this demo shouldn't need to reset the theme.
-const defaultTheme = createTheme();
+const baseTheme = createTheme();
+
+const buildTheme = isMobile => createTheme({
+  components: {
+    MuiDataGrid: {
+      defaultProps: {
+        density: isMobile ? 'compact' : 'standard',
+        // Rows open a pop-up or page on click; there's no multi-select, so the "1 row selected" footer is noise
+        hideFooterSelectedRowCount: true,
+      },
+      styleOverrides: {
+        root: {
+          backgroundColor: '#fff',
+          // Rows are clickable throughout the app
+          '& .MuiDataGrid-row': { cursor: 'pointer' },
+        },
+      },
+    },
+    ...(isMobile && {
+      MuiTypography: {
+        styleOverrides: {
+          h5: { fontSize: '1.3rem' },
+        },
+      },
+    }),
+  },
+});
 
 export default function Dashboard(props) {
+  const isMobile = useMediaQuery(baseTheme.breakpoints.down('sm'));
+  const theme = React.useMemo(() => buildTheme(isMobile), [isMobile]);
+
   const [open, setOpen] = React.useState(true);
+  const [mobileOpen, setMobileOpen] = React.useState(false);
   const toggleDrawer = () => {
-    setOpen(!open);
+    if (isMobile) setMobileOpen(!mobileOpen);
+    else setOpen(!open);
   };
 
   var PageTitle = GetPageTitleFromPathname(props.CurrentPathname);
 
   return (
-    <ThemeProvider theme={defaultTheme}>
+    <ThemeProvider theme={theme}>
       <Box sx={{ display: 'flex' }}>
         <CssBaseline />
-        <AppBar position="absolute" open={open}>
+        <AppBar position="absolute" open={!isMobile && open}>
           <Toolbar
             sx={{
-              pr: '24px', // keep right padding when drawer closed
+              pr: { xs: 2, sm: '24px' }, // keep right padding when drawer closed
             }}
           >
             <IconButton
@@ -105,8 +136,8 @@ export default function Dashboard(props) {
               aria-label="open drawer"
               onClick={toggleDrawer}
               sx={{
-                marginRight: '36px',
-                ...(open && { display: 'none' }),
+                marginRight: { xs: 2, sm: '36px' },
+                ...(!isMobile && open && { display: 'none' }),
               }}
             >
               <MenuIcon />
@@ -122,6 +153,22 @@ export default function Dashboard(props) {
             </Typography>
           </Toolbar>
         </AppBar>
+        {isMobile ? (
+          <MuiDrawer
+            variant="temporary"
+            open={mobileOpen}
+            onClose={() => setMobileOpen(false)}
+            ModalProps={{ keepMounted: true }}
+            sx={{ '& .MuiDrawer-paper': { width: drawerWidth, boxSizing: 'border-box' } }}
+          >
+            <Toolbar />
+            <Divider />
+            {/* Close the drawer after picking a page */}
+            <List component="nav" onClick={() => setMobileOpen(false)}>
+              {mainListItems}
+            </List>
+          </MuiDrawer>
+        ) : (
         <Drawer variant="permanent" open={open}>
           <Toolbar
             sx={{
@@ -140,6 +187,7 @@ export default function Dashboard(props) {
             {mainListItems}
           </List>
         </Drawer>
+        )}
         <Box
           component="main"
           sx={{
@@ -148,12 +196,13 @@ export default function Dashboard(props) {
                 ? theme.palette.grey[100]
                 : theme.palette.grey[900],
             flexGrow: 1,
+            minWidth: 0,
             height: '100vh',
             overflow: 'auto',
           }}
         >
           <Toolbar />
-          <Container maxWidth="lg" sx={{ mt: 4, mb: 4 }}>
+          <Container maxWidth="lg" sx={{ mt: { xs: 2, sm: 4 }, mb: 4, px: { xs: 1.5, sm: 3 } }}>
             {props.children}
           </Container>
         </Box>

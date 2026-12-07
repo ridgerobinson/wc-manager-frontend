@@ -63,7 +63,7 @@ class TimelineComponent extends React.Component {
         return (
             <TimelineItem key={MatchEventId}>
                 <TimelineOppositeContent
-                    sx={{ m: 'auto 0' }}
+                    sx={{ m: 'auto 0', flex: { xs: 0.25, sm: 0.4 }, px: { xs: 1, sm: 2 }, whiteSpace: 'nowrap' }}
                     align="right"
                     variant="body1"
                     color="text.primary"
@@ -81,7 +81,7 @@ class TimelineComponent extends React.Component {
                     {!Last && <TimelineConnector />}
                 </TimelineSeparator>
 
-                <TimelineContent sx={{ py: '12px', px: 2 }}>
+                <TimelineContent sx={{ py: '12px', px: { xs: 1, sm: 2 } }}>
                     {this.renderTimelineContent({ ParentMatchEventTypeId, Events })}
                 </TimelineContent>
             </TimelineItem>
@@ -92,7 +92,7 @@ class TimelineComponent extends React.Component {
         var { MatchStats } = this.props;
 
         return (
-            <Timeline>
+            <Timeline sx={{ px: 0 }}>
                 {MatchStats.map(this.renderTimelineItem)}
             </Timeline>
         );

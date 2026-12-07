@@ -4,8 +4,11 @@ import history from '../../history';
 import { DeleteMatch, GetCompetitions, GetEvents, GetLocations, GetMatches, GetMatchStatuses, GetMatchTypes, GetSeasons, GetTeams, InsertEditMatch } from '../../Services/Actions';
 
 import Calendar from '../../Components/Calendar';
+import CollapsibleFilters from '../../Components/CollapsibleFilters';
+import ScoreInput from '../../Components/ScoreInput';
+import { withMinWidths } from '../../Utils/gridColumns';
 
-import { DataGrid } from '@mui/x-data-grid';
+import DataGrid from '../../Components/ResponsiveDataGrid';
 import dayjs from 'dayjs';
 import utc from 'dayjs/plugin/utc';
 import timezone from 'dayjs/plugin/timezone';
@@ -16,11 +19,12 @@ import Button from '@mui/material/Button';
 import Checkbox from '@mui/material/Checkbox';
 import CircularProgress from '@mui/material/CircularProgress';
 import { DateTimePicker } from '@mui/x-date-pickers/DateTimePicker';
-import Dialog from '@mui/material/Dialog';
+import Dialog from '../../Components/ResponsiveDialog';
 import DialogActions from '@mui/material/DialogActions';
 import DialogContent from '@mui/material/DialogContent';
 import DialogContentText from '@mui/material/DialogContentText';
 import DialogTitle from '@mui/material/DialogTitle';
+import FormControlLabel from '@mui/material/FormControlLabel';
 import Grid from '@mui/material/Grid';
 import Link from '@mui/material/Link';
 import Paper from '@mui/material/Paper';
@@ -38,19 +42,19 @@ dayjs.extend(timezone);
 
 const TIMEZONE = 'America/New_York';
 
-const pastMatchesColumns = [
+const pastMatchesColumns = withMinWidths([
     // { field: 'matchid', headerName: 'Id', width: 70 },
-    { field: 'eventname', headerName: 'Event', flex: 3 },
-    { field: 'matchdate', headerName: 'Match Date', flex: 2,
+    { field: 'eventname', headerName: 'Event', flex: 3, minWidth: 160 },
+    { field: 'matchdate', headerName: 'Match Date', flex: 2, minWidth: 190,
         valueFormatter: params => {
             // Check if value is valid to avoid errors
             if (!params.value) return '';
             return dayjs(params.value).tz(TIMEZONE).format('ddd MMM D, YYYY h:mm A');
         }
     },
-    { field: 'opponentname', headerName: 'Opponent', flex: 1 },
+    { field: 'opponentname', headerName: 'Opponent', flex: 1, minWidth: 130 },
     // { field: 'homeawayname', headerName: 'Home/Away', flex: 1 },
-    { field: 'locationname', headerName: 'Location', flex: 1 },
+    { field: 'locationname', headerName: 'Location', flex: 1, minWidth: 130 },
     // { field: 'matchstatusname', headerName: 'Match Status', flex: 1 },
     // { field: 'matchtypename', headerName: 'Match Type', flex: 1 },
     { field: 'score', headerName: 'Score', flex: 1 },
@@ -61,32 +65,60 @@ const pastMatchesColumns = [
         // }
     },
     { field: 'hasstats', headerName: 'Stats' }
-];
+]);
 
-const futureMatchesColumns = [
-    { field: 'eventname', headerName: 'Event', flex: 3 },
-    { field: 'matchdate', headerName: 'Match Date', flex: 1,
+const futureMatchesColumns = withMinWidths([
+    { field: 'eventname', headerName: 'Event', flex: 3, minWidth: 160 },
+    { field: 'matchdate', headerName: 'Match Date', flex: 1, minWidth: 190,
         valueFormatter: params => {
             // Check if value is valid to avoid errors
             if (!params.value) return '';
             return dayjs(params.value).tz(TIMEZONE).format('ddd MMM D, YYYY h:mm A');
         }
     },
-    { field: 'opponentname', headerName: 'Opponent', flex: 1 },
-    { field: 'locationname', headerName: 'Location', flex: 1 }
-];
+    { field: 'opponentname', headerName: 'Opponent', flex: 1, minWidth: 130 },
+    { field: 'locationname', headerName: 'Location', flex: 1, minWidth: 130 }
+]);
 
-const postponedMatchesColumns = [
-    { field: 'eventname', headerName: 'Event', flex: 3 },
-    { field: 'matchdate', headerName: 'Original Date', flex: 2,
+const postponedMatchesColumns = withMinWidths([
+    { field: 'eventname', headerName: 'Event', flex: 3, minWidth: 160 },
+    { field: 'matchdate', headerName: 'Original Date', flex: 2, minWidth: 190,
         valueFormatter: params => {
             // Check if value is valid to avoid errors
             if (!params.value) return '';
             return dayjs(params.value).tz(TIMEZONE).format('ddd MMM D, YYYY h:mm A');
         }
     },
-    { field: 'opponentname', headerName: 'Opponent', flex: 1 },
-    { field: 'locationname', headerName: 'Location', flex: 1 }
+    { field: 'opponentname', headerName: 'Opponent', flex: 1, minWidth: 130 },
+    { field: 'locationname', headerName: 'Location', flex: 1, minWidth: 130 }
+]);
+
+// Phone layouts: short date + the columns that matter, so no sideways scrolling is needed
+const mobileDateColumn = (headerName = 'Date') => ({
+    field: 'matchdate', headerName, width: 112,
+    valueFormatter: params => {
+        if (!params.value) return '';
+        return dayjs(params.value).tz(TIMEZONE).format('M/D h:mma');
+    }
+});
+
+const pastMatchesColumns_Mobile = [
+    mobileDateColumn(),
+    { field: 'opponentname', headerName: 'Opponent', flex: 1, minWidth: 96 },
+    { field: 'score', headerName: 'Score', width: 60 },
+    { field: 'matchresult', headerName: 'Res', description: 'Result', width: 62 }
+];
+
+const futureMatchesColumns_Mobile = [
+    mobileDateColumn(),
+    { field: 'opponentname', headerName: 'Opponent', flex: 1, minWidth: 110 },
+    { field: 'locationname', headerName: 'Location', flex: 1, minWidth: 100 }
+];
+
+const postponedMatchesColumns_Mobile = [
+    mobileDateColumn('Orig. date'),
+    { field: 'opponentname', headerName: 'Opponent', flex: 1, minWidth: 110 },
+    { field: 'locationname', headerName: 'Location', flex: 1, minWidth: 100 }
 ];
 
 const ShowEditPopup_Data_Init = { matchid: 0, eventid: 0, eventname: '', gamenotes: '', matchdate: dayjs(), opponentid: 0, opponentname: '', homeawayid: 0, homeawayname: '', locationid: 0, locationname: '', matchtypeid: 0, matchtypename: '', matchstatusid: 0, matchstatusname: '', teamscore: '', opponentscore: '', trackstarts: 0, delete_warning: false, last_added_match_id: 0 };
@@ -702,7 +734,7 @@ class Matches extends React.Component {
 
         return (
             <Autocomplete
-                sx={{ width: 300 }}
+                sx={{ width: '100%' }}
                 open={IsOpen}
                 onOpen={() => this.onToggleShowAutocompleteList_Events(true)}
                 onClose={() => this.onToggleShowAutocompleteList_Events(false)}
@@ -776,7 +808,7 @@ class Matches extends React.Component {
 
         return (
             <Autocomplete
-                sx={{ width: 300 }}
+                sx={{ width: '100%' }}
                 open={IsOpen}
                 onOpen={() => this.onToggleShowAutocompleteList_HomeAway(true)}
                 onClose={() => this.onToggleShowAutocompleteList_HomeAway(false)}
@@ -813,7 +845,7 @@ class Matches extends React.Component {
 
         return (
             <Autocomplete
-                sx={{ width: 300 }}
+                sx={{ width: '100%' }}
                 open={IsOpen}
                 onOpen={() => this.onToggleShowAutocompleteList_Locations(true)}
                 onClose={() => this.onToggleShowAutocompleteList_Locations(false)}
@@ -850,7 +882,7 @@ class Matches extends React.Component {
 
         return (
             <Autocomplete
-                sx={{ width: 300 }}
+                sx={{ width: '100%' }}
                 open={IsOpen}
                 onOpen={() => this.onToggleShowAutocompleteList_MatchStatuses(true)}
                 onClose={() => this.onToggleShowAutocompleteList_MatchStatuses(false)}
@@ -887,7 +919,7 @@ class Matches extends React.Component {
 
         return (
             <Autocomplete
-                sx={{ width: 300 }}
+                sx={{ width: '100%' }}
                 open={IsOpen}
                 onOpen={() => this.onToggleShowAutocompleteList_MatchTypes(true)}
                 onClose={() => this.onToggleShowAutocompleteList_MatchTypes(false)}
@@ -960,7 +992,7 @@ class Matches extends React.Component {
 
         return (
             <Autocomplete
-                sx={{ width: 300 }}
+                sx={{ width: '100%' }}
                 open={IsOpen}
                 onOpen={() => this.onToggleShowAutocompleteList_Opponents(true)}
                 onClose={() => this.onToggleShowAutocompleteList_Opponents(false)}
@@ -1083,7 +1115,7 @@ class Matches extends React.Component {
     
                         <DialogActions>
                             <Button onClick={this.onToggleShowEditPopup}>Cancel</Button>
-                            <Button variant="outlined" color="error" type="delete" onClick={this.onDeleteMatch}>Delete</Button>
+                            <Button variant="outlined" color="error" type="button" onClick={this.onDeleteMatch}>Delete</Button>
                         </DialogActions>
                     </Dialog>
                 </React.Fragment>
@@ -1108,10 +1140,13 @@ class Matches extends React.Component {
                 >
                     <DialogTitle>{IsEditing ? 'Edit' : 'Insert'} Match</DialogTitle>
 
+                    <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 1, px: 3, pb: 1 }}>
+
                     {
                         !!IsEditing &&
                         <Link
                             component="button"
+                            type="button"
                             variant="body2"
                             onClick={() => history.push(`/matches/${ShowEditPopup_Data.matchid}`)}
                         >
@@ -1123,6 +1158,7 @@ class Matches extends React.Component {
                         !!IsEditing &&
                         <Link
                             component="button"
+                            type="button"
                             variant="body2"
                             onClick={() => window.open(`/matches/${ShowEditPopup_Data.matchid}`, '_blank').focus()}
                         >
@@ -1134,6 +1170,7 @@ class Matches extends React.Component {
                         !IsEditing && !!ShowEditPopup_Data.last_added_match_id &&
                         <Link
                             component="button"
+                            type="button"
                             variant="body2"
                             onClick={() => history.push(`/matches/${ShowEditPopup_Data.last_added_match_id}`)}
                             >
@@ -1145,12 +1182,14 @@ class Matches extends React.Component {
                         !IsEditing && !!ShowEditPopup_Data.last_added_match_id &&
                         <Link
                             component="button"
+                            type="button"
                             variant="body2"
                             onClick={() => window.open(`/matches/${ShowEditPopup_Data.last_added_match_id}`, '_blank').focus()}
                         >
                             View last added match details in new tab
                         </Link>
                     }
+                    </Box>
 
                     <DialogContent>
                         <DialogContentText>{IsEditing ? 'Edit' : 'Insert'} the match details here</DialogContentText>
@@ -1166,6 +1205,7 @@ class Matches extends React.Component {
                             timezone="America/New_York"
                             value={dayjs(ShowEditPopup_Data.matchdate)}
                             onChange={this.onChangeMatchDate}
+                            slotProps={{ textField: { fullWidth: true } }}
                         />
 
                         <Box sx={{ height: 20 }} />
@@ -1204,50 +1244,26 @@ class Matches extends React.Component {
 
                         <Box sx={{ height: 20 }} />
 
-                        <DialogContentText>Track starts?</DialogContentText>
-                        <Checkbox
-                            checked={!!+ShowEditPopup_Data.trackstarts}
-                            onChange={this.onChangeTrackStarts}
-                            inputProps={{ 'aria-label': 'controlled' }}
+                        <FormControlLabel
+                            control={<Checkbox checked={!!+ShowEditPopup_Data.trackstarts} onChange={this.onChangeTrackStarts} />}
+                            label="Track starts?"
                         />
 
-                        <TextField
-                            margin="dense"
-                            id="teamscore"
-                            name="teamscore"
-                            label="Team score"
-                            type="number"
-                            fullWidth
-                            variant="standard"
-                            onChange={this.onChangeTeamScore}
-                            value={ShowEditPopup_Data.teamscore === null ? '' : ShowEditPopup_Data.teamscore}
+                        <Box sx={{ height: 12 }} />
+
+                        <ScoreInput
+                            teamScore={ShowEditPopup_Data.teamscore}
+                            opponentScore={ShowEditPopup_Data.opponentscore}
+                            onChangeTeamScore={this.onChangeTeamScore}
+                            onChangeOpponentScore={this.onChangeOpponentScore}
+                            opponentLabel={ShowEditPopup_Data.opponentname || 'Opponent'}
                         />
-
-                        <Box sx={{ height: 20 }} />
-
-                        <TextField
-                            margin="dense"
-                            id="opponentscore"
-                            name="opponentscore"
-                            label="Opponent score"
-                            type="number"
-                            fullWidth
-                            variant="standard"
-                            onChange={this.onChangeOpponentScore}
-                            value={ShowEditPopup_Data.opponentscore === null ? '' : ShowEditPopup_Data.opponentscore}
-                        />
-
-                        {
-                            (ShowEditPopup_Data.teamscore !== '' && ShowEditPopup_Data.opponentscore !== '') && (ShowEditPopup_Data.teamscore !== null && ShowEditPopup_Data.opponentscore !== null) &&
-                            <DialogContentText>Match result: {+ShowEditPopup_Data.teamscore > +ShowEditPopup_Data.opponentscore ? 'WIN' : +ShowEditPopup_Data.teamscore === +ShowEditPopup_Data.opponentscore ? 'TIE' : 'LOSS'}</DialogContentText>
-                        }
-
                     </DialogContent>
 
-                    <DialogActions>
+                    <DialogActions sx={{ flexWrap: 'wrap', gap: 1, px: 3, py: 1.5 }}>
+                        {IsEditing && <Button variant="outlined" color="error" type="button" onClick={this.onDeleteMatch_ShowWarning} sx={{ mr: 'auto' }}>Delete</Button>}
                         <Button onClick={this.onToggleShowEditPopup}>Cancel</Button>
-                        <Button variant="contained" color="primary" disabled={Disabled} type="submit">{IsEditing ? 'Edit' : 'Insert'}</Button>
-                        {IsEditing && <Button variant="outlined" color="error" type="delete" onClick={this.onDeleteMatch_ShowWarning}>Delete match</Button>}
+                        <Button variant="contained" color="primary" disabled={Disabled} type="submit">{IsEditing ? 'Save' : 'Insert'}</Button>
                     </DialogActions>
                 </Dialog>
             </React.Fragment>
@@ -1262,6 +1278,7 @@ class Matches extends React.Component {
                 autoHeight
                 rows={Matches}
                 columns={futureMatchesColumns}
+                mobileColumns={futureMatchesColumns_Mobile}
                 getRowId={row => row.matchid}
                 loading={this.props.TryingGetData}
                 pagination
@@ -1287,6 +1304,7 @@ class Matches extends React.Component {
                 autoHeight
                 rows={Matches}
                 columns={pastMatchesColumns}
+                mobileColumns={pastMatchesColumns_Mobile}
                 getRowId={row => row.matchid}
                 loading={this.props.TryingGetData}
                 pagination
@@ -1312,6 +1330,7 @@ class Matches extends React.Component {
                 autoHeight
                 rows={Matches}
                 columns={postponedMatchesColumns}
+                mobileColumns={postponedMatchesColumns_Mobile}
                 getRowId={row => row.matchid}
                 loading={this.props.TryingGetData}
                 pagination
@@ -1389,12 +1408,12 @@ class Matches extends React.Component {
     }
 
     render() {
+        var { Filters } = this.state;
+        var ActiveFilterCount = ['Competitions', 'Events', 'Seasons', 'Teams', 'TeamsOpponents'].reduce((total, key) => total + ((Filters[key] || []).length), 0);
+
         return (
             <>
-                <Typography variant="h6" gutterBottom>
-                    Filters
-                </Typography>
-
+                <CollapsibleFilters activeCount={ActiveFilterCount}>
                 <Grid container spacing={2}>
                     <Grid item xs={12} sm={6}>
                         <Paper elevation={3} style={{ padding: 16 }}>
@@ -1437,8 +1456,9 @@ class Matches extends React.Component {
                         </Paper> */}
                     </Grid>
                 </Grid>
+                </CollapsibleFilters>
 
-                <Box sx={{ height: 60 }} />
+                <Box sx={{ height: { xs: 16, sm: 40 } }} />
 
                 <Button
                     color="primary"

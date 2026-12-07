@@ -2,11 +2,11 @@ import React from 'react';
 import { connect } from 'react-redux';
 import { DeleteLocation, GetLocations, InsertEditLocation } from '../../Services/Actions';
 
-import { DataGrid } from '@mui/x-data-grid';
+import DataGrid from '../../Components/ResponsiveDataGrid';
 
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
-import Dialog from '@mui/material/Dialog';
+import Dialog from '../../Components/ResponsiveDialog';
 import DialogActions from '@mui/material/DialogActions';
 import DialogContent from '@mui/material/DialogContent';
 import DialogContentText from '@mui/material/DialogContentText';
@@ -100,6 +100,7 @@ class Locations extends React.Component {
                 autoHeight
                 rows={Locations}
                 columns={columns}
+                mobileHiddenFields={['locationid']}
                 getRowId={row => row.locationid}
                 loading={this.props.TryingGetData}
                 pagination
@@ -139,7 +140,7 @@ class Locations extends React.Component {
     
                         <DialogActions>
                             <Button onClick={this.onToggleShowEditPopup}>Cancel</Button>
-                            <Button variant="outlined" color="error" type="delete" onClick={this.onDeleteLocation}>Delete</Button>
+                            <Button variant="outlined" color="error" type="button" onClick={this.onDeleteLocation}>Delete</Button>
                         </DialogActions>
                     </Dialog>
                 </React.Fragment>
@@ -181,10 +182,10 @@ class Locations extends React.Component {
                         />
                     </DialogContent>
 
-                    <DialogActions>
+                    <DialogActions sx={{ flexWrap: 'wrap', gap: 1, px: 3, py: 1.5 }}>
+                        {IsEditing && <Button variant="outlined" color="error" type="button" onClick={this.onDeleteLocation_ShowWarning} sx={{ mr: 'auto' }}>Delete</Button>}
                         <Button onClick={this.onToggleShowEditPopup}>Cancel</Button>
-                        <Button variant="contained" color="primary" disabled={Disabled} type="submit">{IsEditing ? 'Edit' : 'Insert'}</Button>
-                        {IsEditing && <Button variant="outlined" color="error" type="delete" onClick={this.onDeleteLocation_ShowWarning}>Delete location</Button>}
+                        <Button variant="contained" color="primary" disabled={Disabled} type="submit">{IsEditing ? 'Save' : 'Insert'}</Button>
                     </DialogActions>
                 </Dialog>
             </React.Fragment>

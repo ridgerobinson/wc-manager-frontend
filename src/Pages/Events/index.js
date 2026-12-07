@@ -2,28 +2,30 @@ import React from 'react';
 import { connect } from 'react-redux';
 import { DeleteEvent, GetColors, GetCompetitions, GetEvents, GetSeasons, GetTeams, InsertEditEvent } from '../../Services/Actions';
 
-import { DataGrid } from '@mui/x-data-grid';
+import DataGrid from '../../Components/ResponsiveDataGrid';
+import { withMinWidths } from '../../Utils/gridColumns';
 
 import Autocomplete from '@mui/material/Autocomplete';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import CircularProgress from '@mui/material/CircularProgress';
-import Dialog from '@mui/material/Dialog';
+import Dialog from '../../Components/ResponsiveDialog';
 import DialogActions from '@mui/material/DialogActions';
 import DialogContent from '@mui/material/DialogContent';
 import DialogContentText from '@mui/material/DialogContentText';
 import DialogTitle from '@mui/material/DialogTitle';
 import TextField from '@mui/material/TextField';
+import Typography from '@mui/material/Typography';
 
 import AddIcon from '@mui/icons-material/LibraryAdd';
 
-const columns = [
+const columns = withMinWidths([
     { field: 'eventid', headerName: 'Id', width: 70 },
-    { field: 'teamname', headerName: 'Team', flex: 2 },
+    { field: 'teamname', headerName: 'Team', flex: 2, minWidth: 150 },
     { field: 'competitionname', headerName: 'Competition', flex: 1 },
     { field: 'seasonname', headerName: 'Season', flex: 1 },
     { field: 'rosterlimit', headerName: 'Roster Limit', flex: 1 }
-];
+]);
 
 const ShowEditPopup_Data_Init = { id: 0, hexcode: '', competitionid: 0, competitionname: '', seasonid: 0, seasonname: '', teamid: 0, teamname: '', rosterlimit: '', delete_warning: false };
 
@@ -213,6 +215,7 @@ class Events extends React.Component {
                 autoHeight
                 rows={Events}
                 columns={columns}
+                mobileHiddenFields={['eventid']}
                 getRowId={row => row.eventid}
                 loading={this.props.TryingGetData}
                 pagination
@@ -238,7 +241,7 @@ class Events extends React.Component {
 
         return (
             <Autocomplete
-                sx={{ width: 300 }}
+                sx={{ width: '100%' }}
                 open={IsOpen}
                 onOpen={() => this.onToggleShowAutocompleteList_Competitions(true)}
                 onClose={() => this.onToggleShowAutocompleteList_Competitions(false)}
@@ -275,7 +278,7 @@ class Events extends React.Component {
 
         return (
             <Autocomplete
-                sx={{ width: 300 }}
+                sx={{ width: '100%' }}
                 open={IsOpen}
                 onOpen={() => this.onToggleShowAutocompleteList_Seasons(true)}
                 onClose={() => this.onToggleShowAutocompleteList_Seasons(false)}
@@ -312,7 +315,7 @@ class Events extends React.Component {
 
         return (
             <Autocomplete
-                sx={{ width: 300 }}
+                sx={{ width: '100%' }}
                 open={IsOpen}
                 onOpen={() => this.onToggleShowAutocompleteList_Teams(true)}
                 onClose={() => this.onToggleShowAutocompleteList_Teams(false)}
@@ -346,13 +349,25 @@ class Events extends React.Component {
 
         return (
             <div>
-                {
-                    Colors.map(({ id, hexcode }) => {
-                        return (
-                            <div key={id} onClick={() => this.onChangeColor(hexcode)} style={{ height: '30px', width: '30px', borderRadius: '100%', backgroundColor: hexcode, border: hexcode === ShowEditPopup_Data.hexcode ? '5px solid black' : null }}/>
-                        );
-                    })
-                }
+                <Typography variant="caption" color="text.secondary">Colour</Typography>
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, marginTop: 4 }}>
+                    {
+                        Colors.map(({ id, hexcode }) => {
+                            var Selected = hexcode === ShowEditPopup_Data.hexcode;
+
+                            return (
+                                <div
+                                    key={id}
+                                    role="button"
+                                    aria-label={`Colour ${hexcode}`}
+                                    aria-pressed={Selected}
+                                    onClick={() => this.onChangeColor(hexcode)}
+                                    style={{ height: 36, width: 36, borderRadius: '100%', cursor: 'pointer', boxSizing: 'border-box', backgroundColor: hexcode, border: Selected ? '4px solid black' : '2px solid transparent', boxShadow: Selected ? '0 0 0 2px white inset' : null }}
+                                />
+                            );
+                        })
+                    }
+                </div>
             </div>
         );
     }
@@ -379,7 +394,7 @@ class Events extends React.Component {
     
                         <DialogActions>
                             <Button onClick={this.onToggleShowEditPopup}>Cancel</Button>
-                            <Button variant="outlined" color="error" type="delete" onClick={this.onDeleteEvent}>Delete</Button>
+                            <Button variant="outlined" color="error" type="button" onClick={this.onDeleteEvent}>Delete</Button>
                         </DialogActions>
                     </Dialog>
                 </React.Fragment>
@@ -437,10 +452,10 @@ class Events extends React.Component {
                         {this.renderAutocompleteList_Teams()}
                     </DialogContent>
 
-                    <DialogActions>
+                    <DialogActions sx={{ flexWrap: 'wrap', gap: 1, px: 3, py: 1.5 }}>
+                        {IsEditing && <Button variant="outlined" color="error" type="button" onClick={this.onDeleteEvent_ShowWarning} sx={{ mr: 'auto' }}>Delete</Button>}
                         <Button onClick={this.onToggleShowEditPopup}>Cancel</Button>
-                        <Button variant="contained" color="primary" disabled={Disabled} type="submit">{IsEditing ? 'Edit' : 'Insert'}</Button>
-                        {IsEditing && <Button variant="outlined" color="error" type="delete" onClick={this.onDeleteEvent_ShowWarning}>Delete event</Button>}
+                        <Button variant="contained" color="primary" disabled={Disabled} type="submit">{IsEditing ? 'Save' : 'Insert'}</Button>
                     </DialogActions>
                 </Dialog>
             </React.Fragment>

@@ -5,6 +5,8 @@ import history from '../../history';
 import { DeleteMatch, DeleteMatchEvent, GetEvents, GetGoalTypes, GetLocations, GetMatchDetails, GetMatchEventTypes, GetMatchStatuses, GetMatchTypes, GetPlayers, GetTeams, InsertEditMatch, InsertEditMatchEvent, InsertEditMatchRoster } from '../../Services/Actions';
 
 import Timeline from '../../Components/Timeline';
+import RecordCard from '../../Components/RecordCard';
+import ScoreInput from '../../Components/ScoreInput';
 
 import Autocomplete from '@mui/material/Autocomplete';
 import Box from '@mui/material/Box';
@@ -12,7 +14,8 @@ import Button from '@mui/material/Button';
 import Checkbox from '@mui/material/Checkbox';
 import CircularProgress from '@mui/material/CircularProgress';
 import { DateTimePicker } from '@mui/x-date-pickers/DateTimePicker';
-import Dialog from '@mui/material/Dialog';
+import Dialog from '../../Components/ResponsiveDialog';
+import FormControlLabel from '@mui/material/FormControlLabel';
 import DialogActions from '@mui/material/DialogActions';
 import DialogContent from '@mui/material/DialogContent';
 import DialogContentText from '@mui/material/DialogContentText';
@@ -27,7 +30,6 @@ import TableContainer from '@mui/material/TableContainer';
 import TableHead from '@mui/material/TableHead';
 import TableRow from '@mui/material/TableRow';
 
-import { DataGrid } from '@mui/x-data-grid';
 import dayjs from 'dayjs';
 import utc from 'dayjs/plugin/utc';
 import timezone from 'dayjs/plugin/timezone';
@@ -63,13 +65,23 @@ const MatchRosterTable_columns = [
     { id: 'PlayerName', label: 'Player Name', type: 'text', needsTrackStarts: 0 },
     { id: 'Start', label: 'Start', type: 'checkbox', needsTrackStarts: 1 },
     { id: 'Sub', label: 'Sub', type: 'checkbox', needsTrackStarts: 1 },
-    { id: 'Mom', label: 'Man of Match', type: 'checkbox', needsTrackStarts: 0 },
-    { id: 'Captain', label: 'Captain', type: 'checkbox', needsTrackStarts: 0 }
+    { id: 'Mom', label: 'MOM', type: 'checkbox', needsTrackStarts: 0 },
+    { id: 'Captain', label: 'Capt', type: 'checkbox', needsTrackStarts: 0 }
 ];
 
 const ShowEditPopup_Data_Init = { matchid: 0, eventid: 0, eventname: '', matchdate: dayjs(), opponentid: 0, opponentname: '', homeawayid: 0, homeawayname: '', locationid: 0, locationname: '', matchtypeid: 0, matchtypename: '', matchstatusid: 0, matchstatusname: '', teamscore: '', opponentscore: '', trackstarts: 0, delete_warning: false };
 const ShowEditMatchEvent_Data_Event_Init = { GoalTypeId: 0, GoalTypeName: '', MatchEventTypeId: 0, PlayerId: 0, PlayerName: '' };
 const ShowEditMatchEvent_Data_Init = { Events: [{ ...ShowEditMatchEvent_Data_Event_Init }], MatchEventId: 0, ParentMatchEventTypeId: 0, ParentMatchEventTypeName: '', TimeOfGame: 0,  delete_warning: false };
+
+// Match event type ids: 3 = Goal, 5 = Assist
+const NewMatchEvent_Defaults = () => ({
+    ParentMatchEventTypeId: 3,
+    ParentMatchEventTypeName: 'Goal',
+    Events: [
+        { ...ShowEditMatchEvent_Data_Event_Init, MatchEventTypeId: 3 },
+        { ...ShowEditMatchEvent_Data_Event_Init, MatchEventTypeId: 5 }
+    ]
+});
 
 function MatchDetailWrapper(props) {
     const params = useParams();
@@ -573,7 +585,13 @@ class MatchDetail extends React.Component {
     }
 
     onToggleShowEditMatchEvent = ({ ShowEditMatchEvent = false, ShowEditMatchEvent_Data = {} }) => {
-        if (!!ShowEditMatchEvent) ShowEditMatchEvent_Data = { ...ShowEditMatchEvent_Data_Init, ...ShowEditMatchEvent_Data };
+        if (!!ShowEditMatchEvent) {
+            // New events default to a Goal (scorer + assister), since that's what gets logged almost every time
+            var IsNewEvent = !+ShowEditMatchEvent_Data.MatchEventId;
+            var Defaults = IsNewEvent ? NewMatchEvent_Defaults() : {};
+
+            ShowEditMatchEvent_Data = { ...ShowEditMatchEvent_Data_Init, ...Defaults, ...ShowEditMatchEvent_Data };
+        }
 
         this.setState({ ShowEditMatchEvent, ShowEditMatchEvent_Data });
     }
@@ -593,7 +611,7 @@ class MatchDetail extends React.Component {
 
         return (
             <Autocomplete
-                sx={{ width: 300 }}
+                sx={{ width: '100%' }}
                 open={IsOpen}
                 onOpen={() => this.onToggleShowAutocompleteList_Assisters(true)}
                 onClose={() => this.onToggleShowAutocompleteList_Assisters(false)}
@@ -631,7 +649,7 @@ class MatchDetail extends React.Component {
 
         return (
             <Autocomplete
-                sx={{ width: 300 }}
+                sx={{ width: '100%' }}
                 open={IsOpen}
                 onOpen={() => this.onToggleShowAutocompleteList_GoalScorers(true)}
                 onClose={() => this.onToggleShowAutocompleteList_GoalScorers(false)}
@@ -668,7 +686,7 @@ class MatchDetail extends React.Component {
 
         return (
             <Autocomplete
-                sx={{ width: 300 }}
+                sx={{ width: '100%' }}
                 open={IsOpen}
                 onOpen={() => this.onToggleShowAutocompleteList_GoalTypes(true)}
                 onClose={() => this.onToggleShowAutocompleteList_GoalTypes(false)}
@@ -705,7 +723,7 @@ class MatchDetail extends React.Component {
 
         return (
             <Autocomplete
-                sx={{ width: 300 }}
+                sx={{ width: '100%' }}
                 open={IsOpen}
                 onOpen={() => this.onToggleShowAutocompleteList_Events(true)}
                 onClose={() => this.onToggleShowAutocompleteList_Events(false)}
@@ -742,7 +760,7 @@ class MatchDetail extends React.Component {
 
         return (
             <Autocomplete
-                sx={{ width: 300 }}
+                sx={{ width: '100%' }}
                 open={IsOpen}
                 onOpen={() => this.onToggleShowAutocompleteList_HomeAway(true)}
                 onClose={() => this.onToggleShowAutocompleteList_HomeAway(false)}
@@ -779,7 +797,7 @@ class MatchDetail extends React.Component {
 
         return (
             <Autocomplete
-                sx={{ width: 300 }}
+                sx={{ width: '100%' }}
                 open={IsOpen}
                 onOpen={() => this.onToggleShowAutocompleteList_Locations(true)}
                 onClose={() => this.onToggleShowAutocompleteList_Locations(false)}
@@ -816,7 +834,7 @@ class MatchDetail extends React.Component {
 
         return (
             <Autocomplete
-                sx={{ width: 300 }}
+                sx={{ width: '100%' }}
                 open={IsOpen}
                 onOpen={() => this.onToggleShowAutocompleteList_MatchStatuses(true)}
                 onClose={() => this.onToggleShowAutocompleteList_MatchStatuses(false)}
@@ -853,7 +871,7 @@ class MatchDetail extends React.Component {
 
         return (
             <Autocomplete
-                sx={{ width: 300 }}
+                sx={{ width: '100%' }}
                 open={IsOpen}
                 onOpen={() => this.onToggleShowAutocompleteList_MatchTypes(true)}
                 onClose={() => this.onToggleShowAutocompleteList_MatchTypes(false)}
@@ -890,7 +908,7 @@ class MatchDetail extends React.Component {
 
         return (
             <Autocomplete
-                sx={{ width: 300 }}
+                sx={{ width: '100%' }}
                 open={IsOpen}
                 onOpen={() => this.onToggleShowAutocompleteList_Opponents(true)}
                 onClose={() => this.onToggleShowAutocompleteList_Opponents(false)}
@@ -927,7 +945,7 @@ class MatchDetail extends React.Component {
 
         return (
             <Autocomplete
-                sx={{ width: 300 }}
+                sx={{ width: '100%' }}
                 open={IsOpen}
                 onOpen={() => this.onToggleShowAutocompleteList_MatchEventTypes(true)}
                 onClose={() => this.onToggleShowAutocompleteList_MatchEventTypes(false)}
@@ -1073,7 +1091,7 @@ class MatchDetail extends React.Component {
     
                         <DialogActions>
                             <Button onClick={this.onToggleShowEditMatchEvent}>Cancel</Button>
-                            <Button variant="outlined" color="error" type="delete" onClick={this.onDeleteMatchEvent}>Delete</Button>
+                            <Button variant="outlined" color="error" type="button" onClick={this.onDeleteMatchEvent}>Delete</Button>
                         </DialogActions>
                     </Dialog>
                 </React.Fragment>
@@ -1108,8 +1126,9 @@ class MatchDetail extends React.Component {
                             margin="dense"
                             id="TimeOfGame"
                             name="TimeOfGame"
-                            label="Time of game"
+                            label="Time of game (minute)"
                             type="number"
+                            inputProps={{ inputMode: 'numeric', pattern: '[0-9]*', min: 0 }}
                             fullWidth
                             variant="standard"
                             onChange={this.onChangeTimeOfGame}
@@ -1130,10 +1149,10 @@ class MatchDetail extends React.Component {
                         }
                     </DialogContent>
 
-                    <DialogActions>
+                    <DialogActions sx={{ flexWrap: 'wrap', gap: 1, px: 3, py: 1.5 }}>
+                        {IsEditing && <Button variant="outlined" color="error" type="button" onClick={this.onDeleteMatchEvent_ShowWarning} sx={{ mr: 'auto' }}>Delete</Button>}
                         <Button onClick={this.onToggleShowEditMatchEvent}>Cancel</Button>
-                        <Button variant="contained" color="primary" disabled={Disabled} type="submit">{IsEditing ? 'Edit' : 'Insert'}</Button>
-                        {IsEditing && <Button variant="outlined" color="error" type="delete" onClick={this.onDeleteMatchEvent_ShowWarning}>Delete match event</Button>}
+                        <Button variant="contained" color="primary" disabled={Disabled} type="submit">{IsEditing ? 'Save' : 'Insert'}</Button>
                     </DialogActions>
                 </Dialog>
             </React.Fragment>
@@ -1162,7 +1181,7 @@ class MatchDetail extends React.Component {
     
                         <DialogActions>
                             <Button onClick={this.onToggleShowEditPopup}>Cancel</Button>
-                            <Button variant="outlined" color="error" type="delete" onClick={this.onDeleteMatch}>Delete</Button>
+                            <Button variant="outlined" color="error" type="button" onClick={this.onDeleteMatch}>Delete</Button>
                         </DialogActions>
                     </Dialog>
                 </React.Fragment>
@@ -1201,6 +1220,7 @@ class MatchDetail extends React.Component {
                             timezone="America/New_York"
                             value={dayjs(ShowEditPopup_Data.matchdate)}
                             onChange={this.onChangeMatchDate}
+                            slotProps={{ textField: { fullWidth: true } }}
                         />
 
                         <Box sx={{ height: 20 }} />
@@ -1225,50 +1245,26 @@ class MatchDetail extends React.Component {
 
                         <Box sx={{ height: 20 }} />
 
-                        <DialogContentText>Track starts?</DialogContentText>
-                        <Checkbox
-                            checked={!!+ShowEditPopup_Data.trackstarts}
-                            onChange={this.onChangeTrackStarts}
-                            inputProps={{ 'aria-label': 'controlled' }}
+                        <FormControlLabel
+                            control={<Checkbox checked={!!+ShowEditPopup_Data.trackstarts} onChange={this.onChangeTrackStarts} />}
+                            label="Track starts?"
                         />
 
-                        <TextField
-                            margin="dense"
-                            id="teamscore"
-                            name="teamscore"
-                            label="Team score"
-                            type="number"
-                            fullWidth
-                            variant="standard"
-                            onChange={this.onChangeTeamScore}
-                            value={ShowEditPopup_Data.teamscore === null ? '' : ShowEditPopup_Data.teamscore}
+                        <Box sx={{ height: 12 }} />
+
+                        <ScoreInput
+                            teamScore={ShowEditPopup_Data.teamscore}
+                            opponentScore={ShowEditPopup_Data.opponentscore}
+                            onChangeTeamScore={this.onChangeTeamScore}
+                            onChangeOpponentScore={this.onChangeOpponentScore}
+                            opponentLabel={ShowEditPopup_Data.opponentname || 'Opponent'}
                         />
-
-                        <Box sx={{ height: 20 }} />
-
-                        <TextField
-                            margin="dense"
-                            id="opponentscore"
-                            name="opponentscore"
-                            label="Opponent score"
-                            type="number"
-                            fullWidth
-                            variant="standard"
-                            onChange={this.onChangeOpponentScore}
-                            value={ShowEditPopup_Data.opponentscore === null ? '' : ShowEditPopup_Data.opponentscore}
-                        />
-
-                        {
-                            (ShowEditPopup_Data.teamscore !== '' && ShowEditPopup_Data.opponentscore !== '') && (ShowEditPopup_Data.teamscore !== null && ShowEditPopup_Data.opponentscore !== null) &&
-                            <DialogContentText>Match result: {+ShowEditPopup_Data.teamscore > +ShowEditPopup_Data.opponentscore ? 'WIN' : +ShowEditPopup_Data.teamscore === +ShowEditPopup_Data.opponentscore ? 'TIE' : 'LOSS'}</DialogContentText>
-                        }
-
                     </DialogContent>
 
-                    <DialogActions>
+                    <DialogActions sx={{ flexWrap: 'wrap', gap: 1, px: 3, py: 1.5 }}>
+                        {IsEditing && <Button variant="outlined" color="error" type="button" onClick={this.onDeleteMatch_ShowWarning} sx={{ mr: 'auto' }}>Delete</Button>}
                         <Button onClick={this.onToggleShowEditPopup}>Cancel</Button>
-                        <Button variant="contained" color="primary" disabled={Disabled} type="submit">{IsEditing ? 'Edit' : 'Insert'}</Button>
-                        {IsEditing && <Button variant="outlined" color="error" type="delete" onClick={this.onDeleteMatch_ShowWarning}>Delete match</Button>}
+                        <Button variant="contained" color="primary" disabled={Disabled} type="submit">{IsEditing ? 'Save' : 'Insert'}</Button>
                     </DialogActions>
                 </Dialog>
             </React.Fragment>
@@ -1298,6 +1294,7 @@ class MatchDetail extends React.Component {
                     onClick={() => this.onToggleShowEditMatchEvent({ ShowEditMatchEvent: true })}
                     startIcon={<AddIcon />}
                     variant="contained"
+                    sx={{ width: { xs: '100%', sm: 'auto' } }}
                 >
                     Add new match event
                 </Button>
@@ -1317,12 +1314,13 @@ class MatchDetail extends React.Component {
 
                 <Box sx={{ height: 20 }} />
 
-                <DataGrid
-                    autoHeight
+                <RecordCard
+                    alwaysCard
                     rows={rows}
                     columns={MatchDetailsTable_columns}
                     getRowId={row => row.matchid}
                     hideFooter
+                    editLabel="Edit match & score"
                     onRowClick={({ row }) => this.onToggleShowEditPopup({ ShowEditPopup: true, ShowEditPopup_Data: row })}
                 />
             </>
@@ -1360,14 +1358,14 @@ class MatchDetail extends React.Component {
         var { MatchDetails: { trackstarts }, MatchRoster } = this.state;
 
         return (
-            <TableContainer sx={{ maxHeight: 800 }}>
-                <Table stickyHeader aria-label="sticky table">
+            <TableContainer sx={{ maxHeight: { xs: '70vh', sm: 800 } }}>
+                <Table stickyHeader size="small" aria-label="match roster">
                     <TableHead>
                         <TableRow>
-                            {MatchRosterTable_columns.map(({ id, label, needsTrackStarts }) => {
+                            {MatchRosterTable_columns.map(({ id, label, needsTrackStarts, type }) => {
                                 if (!trackstarts && !!needsTrackStarts) return null;
 
-                                return <TableCell key={id}>{label}</TableCell>;
+                                return <TableCell key={id} align={type === 'checkbox' ? 'center' : 'left'} padding={type === 'checkbox' ? 'checkbox' : 'normal'} sx={{ pl: type === 'checkbox' ? undefined : { xs: 1, sm: 2 } }}>{label}</TableCell>;
                             })}
                         </TableRow>
                     </TableHead>
@@ -1379,10 +1377,10 @@ class MatchDetail extends React.Component {
                                         {MatchRosterTable_columns.map(({ id, needsTrackStarts, type }) => {
                                             if (!trackstarts && !!needsTrackStarts) return null;
 
-                                            if (type === 'text') return <TableCell key={id}>{Player[id]}</TableCell>;
+                                            if (type === 'text') return <TableCell key={id} sx={{ pl: { xs: 1, sm: 2 } }}>{Player[id]}</TableCell>;
 
                                             return (
-                                                <TableCell key={id}>
+                                                <TableCell key={id} padding="checkbox" align="center">
                                                     <Checkbox
                                                         checked={!!+Player[id]}
                                                         onChange={event => this.onChangeRosterData({ event, DataType: id, PlayerIndex })}
@@ -1417,11 +1415,11 @@ class MatchDetail extends React.Component {
 
                 {this.renderMatchDetailsTable()}
 
-                <Box sx={{ height: 60 }} />
+                <Box sx={{ height: { xs: 32, sm: 60 } }} />
 
                 {this.renderEventsTimeline()}
 
-                <Box sx={{ height: 60 }} />
+                <Box sx={{ height: { xs: 32, sm: 60 } }} />
 
                 {this.renderMatchRoster()}
 

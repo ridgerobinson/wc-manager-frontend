@@ -2,13 +2,13 @@ import React from 'react';
 import { connect } from 'react-redux';
 import { DeleteTeam, GetClubs, GetTeams, InsertEditTeam } from '../../Services/Actions';
 
-import { DataGrid } from '@mui/x-data-grid';
+import DataGrid from '../../Components/ResponsiveDataGrid';
 
 import Autocomplete from '@mui/material/Autocomplete';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import CircularProgress from '@mui/material/CircularProgress';
-import Dialog from '@mui/material/Dialog';
+import Dialog from '../../Components/ResponsiveDialog';
 import DialogActions from '@mui/material/DialogActions';
 import DialogContent from '@mui/material/DialogContent';
 import DialogContentText from '@mui/material/DialogContentText';
@@ -134,6 +134,7 @@ class Teams extends React.Component {
                 autoHeight
                 rows={Teams}
                 columns={columns}
+                mobileHiddenFields={['teamid']}
                 getRowId={row => row.teamid}
                 loading={this.props.TryingGetData}
                 pagination
@@ -159,7 +160,7 @@ class Teams extends React.Component {
 
         return (
             <Autocomplete
-                sx={{ width: 300 }}
+                sx={{ width: '100%' }}
                 open={IsOpen}
                 onOpen={() => this.onToggleShowAutocompleteList_Clubs(true)}
                 onClose={() => this.onToggleShowAutocompleteList_Clubs(false)}
@@ -210,7 +211,7 @@ class Teams extends React.Component {
     
                         <DialogActions>
                             <Button onClick={this.onToggleShowEditPopup}>Cancel</Button>
-                            <Button variant="outlined" color="error" type="delete" onClick={this.onDeleteTeam}>Delete</Button>
+                            <Button variant="outlined" color="error" type="button" onClick={this.onDeleteTeam}>Delete</Button>
                         </DialogActions>
                     </Dialog>
                 </React.Fragment>
@@ -256,10 +257,10 @@ class Teams extends React.Component {
                         {this.renderAutocompleteList_Clubs()}
                     </DialogContent>
 
-                    <DialogActions>
+                    <DialogActions sx={{ flexWrap: 'wrap', gap: 1, px: 3, py: 1.5 }}>
+                        {IsEditing && <Button variant="outlined" color="error" type="button" onClick={this.onDeleteTeam_ShowWarning} sx={{ mr: 'auto' }}>Delete</Button>}
                         <Button onClick={this.onToggleShowEditPopup}>Cancel</Button>
-                        <Button variant="contained" color="primary" disabled={Disabled} type="submit">{IsEditing ? 'Edit' : 'Insert'}</Button>
-                        {IsEditing && <Button variant="outlined" color="error" type="delete" onClick={this.onDeleteTeam_ShowWarning}>Delete team</Button>}
+                        <Button variant="contained" color="primary" disabled={Disabled} type="submit">{IsEditing ? 'Save' : 'Insert'}</Button>
                     </DialogActions>
                 </Dialog>
             </React.Fragment>

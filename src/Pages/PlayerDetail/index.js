@@ -6,7 +6,11 @@ import { GetPlayerDetails } from '../../Services/Actions';
 
 import Box from '@mui/material/Box';
 import CircularProgress from '@mui/material/CircularProgress';
-import { DataGrid } from '@mui/x-data-grid';
+import DataGrid from '../../Components/ResponsiveDataGrid';
+import RecordCard from '../../Components/RecordCard';
+import Paper from '@mui/material/Paper';
+import Typography from '@mui/material/Typography';
+import { withMinWidths } from '../../Utils/gridColumns';
 
 import dayjs from 'dayjs';
 import utc from 'dayjs/plugin/utc';
@@ -17,9 +21,9 @@ dayjs.extend(timezone);
 
 const TIMEZONE = 'America/New_York';
 
-const MatchStatsTable_columns = [
-    { field: 'eventname', headerName: 'Event', flex: 3 },
-    { field: 'matchdate', headerName: 'Match Date', flex: 2,
+const MatchStatsTable_columns = withMinWidths([
+    { field: 'eventname', headerName: 'Event', flex: 3, minWidth: 160 },
+    { field: 'matchdate', headerName: 'Match Date', flex: 2, minWidth: 170,
         valueFormatter: params => {
             // Check if value is valid to avoid errors
             if (!params.value) return '';
@@ -38,9 +42,23 @@ const MatchStatsTable_columns = [
     },
     { field: 'captain', headerName: 'Captain', flex: 1 },
     { field: 'mom', headerName: 'MOM', flex: 1 }
+]);
+
+// Phone layout: the columns that matter for a quick look, no sideways scrolling
+const MatchStatsTable_columns_Mobile = [
+    { field: 'matchdate', headerName: 'Date', width: 82,
+        valueFormatter: params => {
+            if (!params.value) return '';
+            return dayjs(params.value).tz(TIMEZONE).format('M/D/YY');
+        }
+    },
+    { field: 'opponentname', headerName: 'Opponent', flex: 1, minWidth: 100 },
+    { field: 'score', headerName: 'Score', width: 60 },
+    { field: 'goals', headerName: 'G', description: 'Goals', width: 40 },
+    { field: 'assists', headerName: 'A', description: 'Assists', width: 40 }
 ];
 
-const playerStatsColumns = [
+const playerStatsColumns = withMinWidths([
     { field: 'gamesplayed', headerName: 'Games', flex: 1 },
     { field: 'goals', headerName: 'Goals', flex: 1 },
     { field: 'assists', headerName: 'Assists', flex: 1 },
@@ -48,7 +66,7 @@ const playerStatsColumns = [
     { field: 'goalcontributionspg', headerName: 'GC PG', flex: 1 },
     { field: 'moms', headerName: 'MOM', flex: 1 },
     { field: 'captains', headerName: 'Capt', flex: 1 }
-];
+]);
 
 function PlayerDetailWrapper(props) {
     const params = useParams();
@@ -98,6 +116,8 @@ class PlayerDetail extends React.Component {
                 autoHeight
                 rows={this.state.MatchStats}
                 columns={MatchStatsTable_columns}
+                mobileColumns={MatchStatsTable_columns_Mobile}
+                hideFooterSelectedRowCount
                 getRowId={row => row.matchid}
                 // loading={this.props.TryingGetData}
                 // pagination
@@ -117,14 +137,42 @@ class PlayerDetail extends React.Component {
 
     renderOverallStats = () => {
         return (
-            <DataGrid
-                autoHeight
+            <RecordCard
+                minColumnWidth={80}
                 rows={this.state.OverallStats}
                 columns={playerStatsColumns}
                 getRowId={row => row.playerid}
                 loading={this.props.TryingGetData}
-                hideFooterPagination
+                hideFooter
             />
+        );
+    }
+
+    renderPlayerHeader = () => {
+        var { playername, position, playeremail, playerphone } = this.state.PlayerDetails;
+
+        var Details = [
+            { label: 'Position', value: position },
+            { label: 'Email', value: playeremail },
+            { label: 'Phone', value: playerphone }
+        ].filter(({ value }) => !!value);
+
+        return (
+            <Paper variant="outlined" sx={{ p: 2 }}>
+                <Typography variant="h5">{playername}</Typography>
+
+                {
+                    Details.length > 0 &&
+                    <Box sx={{ display: 'flex', flexWrap: 'wrap', columnGap: 4, rowGap: 1, mt: 1 }}>
+                        {Details.map(({ label, value }) => (
+                            <Box key={label} sx={{ minWidth: 0 }}>
+                                <Typography variant="caption" color="text.secondary" display="block">{label}</Typography>
+                                <Typography sx={{ overflowWrap: 'anywhere' }}>{value}</Typography>
+                            </Box>
+                        ))}
+                    </Box>
+                }
+            </Paper>
         );
     }
 
@@ -133,13 +181,17 @@ class PlayerDetail extends React.Component {
 
         return (
             <>
-                <pre>{JSON.stringify(this.state.PlayerDetails, null, 2)}</pre>
+                {this.renderPlayerHeader()}
 
-                <Box sx={{ height: 20 }} />
+                <Box sx={{ height: { xs: 24, sm: 40 } }} />
+
+                <Typography variant="h5" gutterBottom>Overall Stats</Typography>
 
                 {this.renderOverallStats()}
 
-                <Box sx={{ height: 20 }} />
+                <Box sx={{ height: { xs: 24, sm: 40 } }} />
+
+                <Typography variant="h5" gutterBottom>Matches ({this.state.MatchStats.length})</Typography>
 
                 {this.renderMatchStats()}
             </>
