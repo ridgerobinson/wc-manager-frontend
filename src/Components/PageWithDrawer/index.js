@@ -13,7 +13,7 @@ import Container from '@mui/material/Container';
 import MenuIcon from '@mui/icons-material/Menu';
 import ChevronLeftIcon from '@mui/icons-material/ChevronLeft';
 import useMediaQuery from '@mui/material/useMediaQuery';
-import { mainListItems } from './listItems';
+import { MainListItems } from './listItems';
 
 const drawerWidth = 240;
 
@@ -167,7 +167,7 @@ export default function Dashboard(props) {
             <Divider />
             {/* Close the drawer after picking a page */}
             <List component="nav" onClick={() => setMobileOpen(false)}>
-              {mainListItems}
+              <MainListItems pathname={props.CurrentPathname} />
             </List>
           </MuiDrawer>
         ) : (
@@ -186,7 +186,7 @@ export default function Dashboard(props) {
           </Toolbar>
           <Divider />
           <List component="nav">
-            {mainListItems}
+            <MainListItems pathname={props.CurrentPathname} />
           </List>
         </Drawer>
         )}

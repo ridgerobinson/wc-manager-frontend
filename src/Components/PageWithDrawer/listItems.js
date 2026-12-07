@@ -2,6 +2,7 @@ import * as React from 'react';
 
 import history from '../../history';
 
+import { alpha } from '@mui/material/styles';
 import ListItemButton from '@mui/material/ListItemButton';
 import ListItemIcon from '@mui/material/ListItemIcon';
 import ListItemText from '@mui/material/ListItemText';
@@ -19,79 +20,54 @@ import SeasonsIcon from '@mui/icons-material/DateRange';
 import StatisticsIcon from '@mui/icons-material/BarChart';
 import TeamsIcon from '@mui/icons-material/Groups';
 
-export const mainListItems = (
-  <React.Fragment>
-    <ListItemButton onClick={() => history.push('/competitions')}>
-      <ListItemIcon>
-        <CompetitionsIcon />
-      </ListItemIcon>
-      <ListItemText primary="Competitions" />
-    </ListItemButton>
-    <ListItemButton onClick={() => history.push('/clubs')}>
-      <ListItemIcon>
-        <ClubsIcon />
-      </ListItemIcon>
-      <ListItemText primary="Clubs" />
-    </ListItemButton>
-    <ListItemButton onClick={() => history.push('/events')}>
-      <ListItemIcon>
-        <EventsIcon />
-      </ListItemIcon>
-      <ListItemText primary="Events" />
-    </ListItemButton>
-    <ListItemButton onClick={() => history.push('/locations')}>
-      <ListItemIcon>
-        <LocationsIcon />
-      </ListItemIcon>
-      <ListItemText primary="Locations" />
-    </ListItemButton>
-    <ListItemButton onClick={() => history.push('/matches')}>
-      <ListItemIcon>
-        <MatchesIcon />
-      </ListItemIcon>
-      <ListItemText primary="Matches" />
-    </ListItemButton>
-    <ListItemButton onClick={() => history.push('/players')}>
-      <ListItemIcon>
-        <PlayersIcon />
-      </ListItemIcon>
-      <ListItemText primary="Players" />
-    </ListItemButton>
-    <ListItemButton onClick={() => history.push('/seasons')}>
-      <ListItemIcon>
-        <SeasonsIcon />
-      </ListItemIcon>
-      <ListItemText primary="Seasons" />
-    </ListItemButton>
-    <ListItemButton onClick={() => history.push('/statistics')}>
-      <ListItemIcon>
-        <StatisticsIcon />
-      </ListItemIcon>
-      <ListItemText primary="Statistics" />
-    </ListItemButton>
-    <ListItemButton onClick={() => history.push('/insights')}>
-      <ListItemIcon>
-        <InsightsIcon />
-      </ListItemIcon>
-      <ListItemText primary="Insights" />
-    </ListItemButton>
-    <ListItemButton onClick={() => history.push('/teams')}>
-      <ListItemIcon>
-        <TeamsIcon />
-      </ListItemIcon>
-      <ListItemText primary="Teams" />
-    </ListItemButton>
-    <ListItemButton onClick={() => history.push('/data-health')}>
-      <ListItemIcon>
-        <DataHealthIcon />
-      </ListItemIcon>
-      <ListItemText primary="Data health" />
-    </ListItemButton>
-    <ListItemButton onClick={() => history.push('/logout')}>
-      <ListItemIcon>
-        <LogoutIcon />
-      </ListItemIcon>
-      <ListItemText primary="Logout" />
-    </ListItemButton>
-  </React.Fragment>
-);
+const MENU_ITEMS = [
+  { path: '/competitions', label: 'Competitions', Icon: CompetitionsIcon },
+  { path: '/clubs', label: 'Clubs', Icon: ClubsIcon },
+  { path: '/events', label: 'Events', Icon: EventsIcon },
+  { path: '/locations', label: 'Locations', Icon: LocationsIcon },
+  { path: '/matches', label: 'Matches', Icon: MatchesIcon },
+  { path: '/players', label: 'Players', Icon: PlayersIcon },
+  { path: '/seasons', label: 'Seasons', Icon: SeasonsIcon },
+  { path: '/statistics', label: 'Statistics', Icon: StatisticsIcon },
+  { path: '/insights', label: 'Insights', Icon: InsightsIcon },
+  { path: '/teams', label: 'Teams', Icon: TeamsIcon },
+  { path: '/data-health', label: 'Data health', Icon: DataHealthIcon },
+  { path: '/logout', label: 'Logout', Icon: LogoutIcon }
+];
+
+// Statistics is the home page. A detail page (/players/12) counts as its list page.
+const isActive = (path, pathname = '') => {
+  if (path === '/statistics' && (pathname === '/' || pathname === '')) return true;
+  return pathname === path || pathname.startsWith(`${path}/`);
+};
+
+// The current page: tinted background, a bar on the left edge, and the icon and label in the primary colour.
+// The bar and the icon colour still show when the drawer is collapsed to icons only.
+const activeSx = {
+  position: 'relative',
+  '&.Mui-selected': {
+    bgcolor: theme => alpha(theme.palette.primary.main, 0.12),
+    '&:hover': { bgcolor: theme => alpha(theme.palette.primary.main, 0.18) },
+    '&::before': { content: '""', position: 'absolute', left: 0, top: 6, bottom: 6, width: 4, borderRadius: '0 4px 4px 0', bgcolor: 'primary.main' },
+    '& .MuiListItemIcon-root': { color: 'primary.main' },
+    '& .MuiListItemText-primary': { color: 'primary.main', fontWeight: 600 }
+  }
+};
+
+export function MainListItems({ pathname }) {
+  return (
+    <React.Fragment>
+      {MENU_ITEMS.map(({ path, label, Icon }) => {
+        const selected = isActive(path, pathname);
+        return (
+          <ListItemButton key={path} selected={selected} aria-current={selected ? 'page' : undefined} onClick={() => history.push(path)} sx={activeSx}>
+            <ListItemIcon>
+              <Icon />
+            </ListItemIcon>
+            <ListItemText primary={label} />
+          </ListItemButton>
+        );
+      })}
+    </React.Fragment>
+  );
+}
