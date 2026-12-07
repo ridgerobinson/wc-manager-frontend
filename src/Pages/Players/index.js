@@ -3,7 +3,7 @@ import { connect } from 'react-redux';
 import { DeletePlayer, GetPlayers, InsertEditPlayer } from '../../Services/Actions';
 import history from '../../history';
 
-import DataGrid from '../../Components/ResponsiveDataGrid';
+import { DataGrid } from '@mui/x-data-grid';
 import { withMinWidths } from '../../Utils/gridColumns';
 
 import Box from '@mui/material/Box';
@@ -145,7 +145,6 @@ class Players extends React.Component {
                 autoHeight
                 rows={Players}
                 columns={columns}
-                mobileHiddenFields={['playerid']}
                 getRowId={row => row.playerid}
                 loading={this.props.TryingGetData}
                 pagination

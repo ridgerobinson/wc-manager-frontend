@@ -65,8 +65,8 @@ const MatchRosterTable_columns = [
     { id: 'PlayerName', label: 'Player Name', type: 'text', needsTrackStarts: 0 },
     { id: 'Start', label: 'Start', type: 'checkbox', needsTrackStarts: 1 },
     { id: 'Sub', label: 'Sub', type: 'checkbox', needsTrackStarts: 1 },
-    { id: 'Mom', label: 'MOM', type: 'checkbox', needsTrackStarts: 0 },
-    { id: 'Captain', label: 'Capt', type: 'checkbox', needsTrackStarts: 0 }
+    { id: 'Mom', label: 'Man of Match', type: 'checkbox', needsTrackStarts: 0 },
+    { id: 'Captain', label: 'Captain', type: 'checkbox', needsTrackStarts: 0 }
 ];
 
 const ShowEditPopup_Data_Init = { matchid: 0, eventid: 0, eventname: '', matchdate: dayjs(), opponentid: 0, opponentname: '', homeawayid: 0, homeawayname: '', locationid: 0, locationname: '', matchtypeid: 0, matchtypename: '', matchstatusid: 0, matchstatusname: '', teamscore: '', opponentscore: '', trackstarts: 0, delete_warning: false };

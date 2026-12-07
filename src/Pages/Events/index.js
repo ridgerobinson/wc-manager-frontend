@@ -2,7 +2,7 @@ import React from 'react';
 import { connect } from 'react-redux';
 import { DeleteEvent, GetColors, GetCompetitions, GetEvents, GetSeasons, GetTeams, InsertEditEvent } from '../../Services/Actions';
 
-import DataGrid from '../../Components/ResponsiveDataGrid';
+import { DataGrid } from '@mui/x-data-grid';
 import { withMinWidths } from '../../Utils/gridColumns';
 
 import Autocomplete from '@mui/material/Autocomplete';
@@ -22,8 +22,8 @@ import AddIcon from '@mui/icons-material/LibraryAdd';
 const columns = withMinWidths([
     { field: 'eventid', headerName: 'Id', width: 70 },
     { field: 'teamname', headerName: 'Team', flex: 2, minWidth: 150 },
-    { field: 'competitionname', headerName: 'Competition', flex: 1 },
-    { field: 'seasonname', headerName: 'Season', flex: 1 },
+    { field: 'competitionname', headerName: 'Competition', flex: 1, minWidth: 140 },
+    { field: 'seasonname', headerName: 'Season', flex: 1, minWidth: 110 },
     { field: 'rosterlimit', headerName: 'Roster Limit', flex: 1 }
 ]);
 
@@ -215,7 +215,6 @@ class Events extends React.Component {
                 autoHeight
                 rows={Events}
                 columns={columns}
-                mobileHiddenFields={['eventid']}
                 getRowId={row => row.eventid}
                 loading={this.props.TryingGetData}
                 pagination

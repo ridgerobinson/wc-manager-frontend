@@ -2,7 +2,8 @@ import React from 'react';
 import { connect } from 'react-redux';
 import { DeleteSeason, GetSeasons, InsertEditSeason } from '../../Services/Actions';
 
-import DataGrid from '../../Components/ResponsiveDataGrid';
+import { DataGrid } from '@mui/x-data-grid';
+import { withMinWidths } from '../../Utils/gridColumns';
 
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
@@ -15,10 +16,10 @@ import TextField from '@mui/material/TextField';
 
 import AddIcon from '@mui/icons-material/LibraryAdd';
 
-const columns = [
+const columns = withMinWidths([
     { field: 'seasonid', headerName: 'Id', width: 70 },
-    { field: 'seasonname', headerName: 'Season', flex: 1 }
-];
+    { field: 'seasonname', headerName: 'Season', flex: 1, minWidth: 160 }
+]);
 
 const ShowEditPopup_Data_Init = { id: 0, seasonname: '', delete_warning: false };
 
@@ -100,7 +101,6 @@ class Seasons extends React.Component {
                 autoHeight
                 rows={Seasons}
                 columns={columns}
-                mobileHiddenFields={['seasonid']}
                 getRowId={row => row.seasonid}
                 loading={this.props.TryingGetData}
                 pagination

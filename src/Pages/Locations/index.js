@@ -2,7 +2,8 @@ import React from 'react';
 import { connect } from 'react-redux';
 import { DeleteLocation, GetLocations, InsertEditLocation } from '../../Services/Actions';
 
-import DataGrid from '../../Components/ResponsiveDataGrid';
+import { DataGrid } from '@mui/x-data-grid';
+import { withMinWidths } from '../../Utils/gridColumns';
 
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
@@ -15,10 +16,10 @@ import TextField from '@mui/material/TextField';
 
 import AddIcon from '@mui/icons-material/LibraryAdd';
 
-const columns = [
+const columns = withMinWidths([
     { field: 'locationid', headerName: 'Id', width: 70 },
-    { field: 'locationname', headerName: 'Location', flex: 1 }
-];
+    { field: 'locationname', headerName: 'Location', flex: 1, minWidth: 160 }
+]);
 
 const ShowEditPopup_Data_Init = { id: 0, locationname: '', delete_warning: false };
 
@@ -100,7 +101,6 @@ class Locations extends React.Component {
                 autoHeight
                 rows={Locations}
                 columns={columns}
-                mobileHiddenFields={['locationid']}
                 getRowId={row => row.locationid}
                 loading={this.props.TryingGetData}
                 pagination

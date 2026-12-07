@@ -16,7 +16,14 @@ export const CheckLogin = () => async dispatch => {
     if (Token) {
         dispatch({ type: TRYING_LOGIN_USER });
 
-        const response = await axiosInstance.get(`${BASE_API}users/profile`);
+        let response;
+        try {
+            response = await axiosInstance.get(`${BASE_API}users/profile`);
+        } catch (error) {
+            // 401s are handled by the interceptor (token cleared, redirect to login)
+            dispatch({ type: TRYING_LOGIN_USER_ERROR, payload: error.message });
+            return;
+        }
 
         if (response.data.Response === 1) {
             var { UserDetails } = response.data;

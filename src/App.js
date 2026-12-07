@@ -1,6 +1,6 @@
 import React from 'react';
 import { connect } from 'react-redux';
-import { unstable_HistoryRouter as Router, Routes, Route } from 'react-router-dom';
+import { unstable_HistoryRouter as Router, Navigate, Routes, Route } from 'react-router-dom';
 import { CheckLogin } from './Services/Actions';
 
 import history from '../src/history';
@@ -30,20 +30,24 @@ import 'react-toastify/dist/ReactToastify.css';
 
 const IGNORE_PATHS = [ '/logout' ];
 
+const HOME_PATH = '/statistics';
+
 class App extends React.Component {
     state = {
         CurrentPathname: window.location.pathname
     }
 
     componentDidMount() {
-        if (IGNORE_PATHS.indexOf(window.location.pathname) === -1) {
-            this.props.CheckLogin().then(() => {
-                // Set Router To Watch Changes
-                    this.unlisten = history.listen(({ location }) => {
-                        this.onUpdateCurrentLocation(location.pathname);
-                    });
-            })
-        }
+        // Watch route changes straight away so the page title follows redirects too
+        this.unlisten = history.listen(({ location }) => {
+            this.onUpdateCurrentLocation(location.pathname);
+        });
+
+        if (IGNORE_PATHS.indexOf(window.location.pathname) === -1) this.props.CheckLogin();
+    }
+
+    componentWillUnmount() {
+        if (this.unlisten) this.unlisten();
     }
 
     onUpdateCurrentLocation = CurrentPathname => {
@@ -69,6 +73,9 @@ class App extends React.Component {
                                 <Route path="/login" exact element={<Login />} />
 
                                 <Route path="/logout" exact element={<Logout />} />
+
+                                {/* Only redirect once we know the user is logged out (null = still checking) */}
+                                {IsLoggedIn === 0 && <Route path="*" element={<Navigate to="/login" replace />} />}
                             </Routes>
                         :
                             
@@ -87,6 +94,9 @@ class App extends React.Component {
                                     <Route path="/teams" exact element={<Teams />} />
 
                                     <Route path="/logout" exact element={<Logout />} />
+
+                                    {/* Home page, and anything unknown (including /login once signed in) */}
+                                    <Route path="*" element={<Navigate to={HOME_PATH} replace />} />
                                 </Routes>
                             </PageWithDrawer>
                         }

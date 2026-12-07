@@ -8,7 +8,7 @@ import CollapsibleFilters from '../../Components/CollapsibleFilters';
 import ScoreInput from '../../Components/ScoreInput';
 import { withMinWidths } from '../../Utils/gridColumns';
 
-import DataGrid from '../../Components/ResponsiveDataGrid';
+import { DataGrid } from '@mui/x-data-grid';
 import dayjs from 'dayjs';
 import utc from 'dayjs/plugin/utc';
 import timezone from 'dayjs/plugin/timezone';
@@ -92,34 +92,6 @@ const postponedMatchesColumns = withMinWidths([
     { field: 'opponentname', headerName: 'Opponent', flex: 1, minWidth: 130 },
     { field: 'locationname', headerName: 'Location', flex: 1, minWidth: 130 }
 ]);
-
-// Phone layouts: short date + the columns that matter, so no sideways scrolling is needed
-const mobileDateColumn = (headerName = 'Date') => ({
-    field: 'matchdate', headerName, width: 112,
-    valueFormatter: params => {
-        if (!params.value) return '';
-        return dayjs(params.value).tz(TIMEZONE).format('M/D h:mma');
-    }
-});
-
-const pastMatchesColumns_Mobile = [
-    mobileDateColumn(),
-    { field: 'opponentname', headerName: 'Opponent', flex: 1, minWidth: 96 },
-    { field: 'score', headerName: 'Score', width: 60 },
-    { field: 'matchresult', headerName: 'Res', description: 'Result', width: 62 }
-];
-
-const futureMatchesColumns_Mobile = [
-    mobileDateColumn(),
-    { field: 'opponentname', headerName: 'Opponent', flex: 1, minWidth: 110 },
-    { field: 'locationname', headerName: 'Location', flex: 1, minWidth: 100 }
-];
-
-const postponedMatchesColumns_Mobile = [
-    mobileDateColumn('Orig. date'),
-    { field: 'opponentname', headerName: 'Opponent', flex: 1, minWidth: 110 },
-    { field: 'locationname', headerName: 'Location', flex: 1, minWidth: 100 }
-];
 
 const ShowEditPopup_Data_Init = { matchid: 0, eventid: 0, eventname: '', gamenotes: '', matchdate: dayjs(), opponentid: 0, opponentname: '', homeawayid: 0, homeawayname: '', locationid: 0, locationname: '', matchtypeid: 0, matchtypename: '', matchstatusid: 0, matchstatusname: '', teamscore: '', opponentscore: '', trackstarts: 0, delete_warning: false, last_added_match_id: 0 };
 const FILTERS_INIT = { Competitions: [], EndDate: dayjs().endOf('month').endOf('week').tz(TIMEZONE).format('YYYY-MM-DD'), Events: [], Seasons: [], StartDate: dayjs().startOf('month').startOf('week').tz(TIMEZONE).format('YYYY-MM-DD'), TeamsOpponents: [], Teams: [] };
@@ -1278,7 +1250,6 @@ class Matches extends React.Component {
                 autoHeight
                 rows={Matches}
                 columns={futureMatchesColumns}
-                mobileColumns={futureMatchesColumns_Mobile}
                 getRowId={row => row.matchid}
                 loading={this.props.TryingGetData}
                 pagination
@@ -1304,7 +1275,6 @@ class Matches extends React.Component {
                 autoHeight
                 rows={Matches}
                 columns={pastMatchesColumns}
-                mobileColumns={pastMatchesColumns_Mobile}
                 getRowId={row => row.matchid}
                 loading={this.props.TryingGetData}
                 pagination
@@ -1330,7 +1300,6 @@ class Matches extends React.Component {
                 autoHeight
                 rows={Matches}
                 columns={postponedMatchesColumns}
-                mobileColumns={postponedMatchesColumns_Mobile}
                 getRowId={row => row.matchid}
                 loading={this.props.TryingGetData}
                 pagination

@@ -2,7 +2,8 @@ import React from 'react';
 import { connect } from 'react-redux';
 import { DeleteClub, GetClubs, InsertEditClub } from '../../Services/Actions';
 
-import DataGrid from '../../Components/ResponsiveDataGrid';
+import { DataGrid } from '@mui/x-data-grid';
+import { withMinWidths } from '../../Utils/gridColumns';
 
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
@@ -15,10 +16,10 @@ import TextField from '@mui/material/TextField';
 
 import AddIcon from '@mui/icons-material/LibraryAdd';
 
-const columns = [
+const columns = withMinWidths([
     { field: 'clubid', headerName: 'Id', width: 70 },
-    { field: 'clubname', headerName: 'Club', flex: 1 }
-];
+    { field: 'clubname', headerName: 'Club', flex: 1, minWidth: 160 }
+]);
 
 const ShowEditPopup_Data_Init = { id: 0, clubname: '', delete_warning: false };
 
@@ -100,7 +101,6 @@ class Clubs extends React.Component {
                 autoHeight
                 rows={Clubs}
                 columns={columns}
-                mobileHiddenFields={['clubid']}
                 getRowId={row => row.clubid}
                 loading={this.props.TryingGetData}
                 pagination

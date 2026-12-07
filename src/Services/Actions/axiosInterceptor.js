@@ -2,12 +2,19 @@ import axios from 'axios';
 import { toast } from 'react-toastify';
 
 const axiosInstance = axios.create();
-updateAuthorizationHeader();
 
-function updateAuthorizationHeader(token) {
-  const accessToken = token || localStorage.getItem('accessToken');
-  axiosInstance.defaults.headers.common['Authorization'] = `Bearer ${accessToken}`;
-}
+// Read the token at request time (not once at app load), so requests made right after
+// logging in carry the new token instead of "Bearer null"
+axiosInstance.interceptors.request.use((config) => {
+  const accessToken = localStorage.getItem('accessToken');
+
+  if (accessToken) config.headers['Authorization'] = `Bearer ${accessToken}`;
+  else delete config.headers['Authorization'];
+
+  return config;
+});
+
+let redirectingToLogin = false;
 
 // Add a response interceptor
 axiosInstance.interceptors.response.use(
@@ -28,7 +35,20 @@ axiosInstance.interceptors.response.use(
     return response; 
   },
   (error) => {
-    // 2. ERROR HANDLING
+    // 2. SESSION EXPIRED / INVALID TOKEN
+    // Clear the stale token and send the user to sign in again, once, without a toast per request
+    if (error.response?.status === 401) {
+      localStorage.removeItem('accessToken');
+
+      if (!redirectingToLogin && window.location.pathname !== '/login') {
+        redirectingToLogin = true;
+        window.location.assign('/login');
+      }
+
+      return Promise.reject(error);
+    }
+
+    // 3. ERROR HANDLING
     // Extract the error message provided by your backend, or fallback to the HTTP error
     const errorMessage = 
       error.response?.data?.message || 

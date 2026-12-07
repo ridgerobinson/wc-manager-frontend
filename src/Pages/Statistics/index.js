@@ -48,7 +48,7 @@ const playerStatsColumns = withMinWidths([
         valueGetter: (params) => `${params.api.getRowIndex(params.id) + 1}`, // Row number
     },
     { field: 'playername', headerName: 'Player', flex: 2, minWidth: 150 },
-    { field: 'gamesplayed', headerName: 'GP', description: 'Games played', flex: 1 },
+    { field: 'gamesplayed', headerName: 'Games', flex: 1 },
     { field: 'goals', headerName: 'Goals', flex: 1 },
     { field: 'assists', headerName: 'Assists', flex: 1 },
     { field: 'goalcontributions', headerName: 'GC', flex: 1 },
