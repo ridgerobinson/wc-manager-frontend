@@ -46,7 +46,8 @@ const playerStatsColumns = withMinWidths([
         width: 48,
         minWidth: 48,
         sortable: false,
-        valueGetter: (params) => `${params.api.getRowIndex(params.id) + 1}`, // Row number
+        // Row number in the current sort order, continuing across pages
+        renderCell: params => params.api.getSortedRowIds().indexOf(params.id) + 1,
     },
     { field: 'playername', headerName: 'Player', flex: 2, minWidth: 150 },
     { field: 'gamesplayed', headerName: 'Games', flex: 1 },
@@ -563,7 +564,9 @@ class Players extends React.Component {
                     columns={playerStatsColumns}
                     getRowId={row => row.playerid}
                     loading={this.props.TryingGetData}
-                    hideFooterPagination
+                    // The free grid shows at most 100 rows per page, so keep the page controls visible
+                    initialState={{ pagination: { paginationModel: { pageSize: 100 } } }}
+                    pageSizeOptions={[ 25, 50, 100 ]}
                     hideFooterSelectedRowCount
                     onRowClick={({ row }) => window.open(`/players/${row.playerid}`, '_blank').focus()}
                 />

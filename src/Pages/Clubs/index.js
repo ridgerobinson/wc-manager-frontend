@@ -107,11 +107,9 @@ class Clubs extends React.Component {
                 paginationMode="server"
                 rowCount={TotalRecords}
                 
-                pageSize={PageSize}
-                rowsPerPageOptions={[ 10, 20 ]}
-                page={PageNo}
-                onPageChange={page => this.onLoadClubs({ page })}
-                onPageSizeChange={pageSize => this.onLoadClubs({ pageSize })}
+                paginationModel={{ page: PageNo, pageSize: PageSize }}
+                pageSizeOptions={[ 10, 20 ]}
+                onPaginationModelChange={({ page, pageSize }) => this.onLoadClubs({ page, pageSize })}
                 
                 onRowClick={({ row }) => this.onToggleShowEditPopup({ ShowEditPopup: true, ShowEditPopup_Data: row })}
             />

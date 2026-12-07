@@ -9,7 +9,7 @@
     "@mui/icons-material": "^5.16.7",
     "@mui/lab": "^5.0.0-alpha.110",
     "@mui/material": "^5.16.7",
-    "@mui/x-data-grid": "^5.16.7",
+    "@mui/x-data-grid": "^7.29.13",
     "@mui/x-date-pickers": "^7.14.0",
     "@testing-library/jest-dom": "^5.17.0",
     "@testing-library/react": "^13.4.0",

@@ -47,10 +47,10 @@ const pastMatchesColumns = withMinWidths([
     // { field: 'matchid', headerName: 'Id', width: 70 },
     { field: 'eventname', headerName: 'Event', flex: 3, minWidth: 160 },
     { field: 'matchdate', headerName: 'Match Date', flex: 2, minWidth: 190,
-        valueFormatter: params => {
+        valueFormatter: value => {
             // Check if value is valid to avoid errors
-            if (!params.value) return '';
-            return dayjs(params.value).tz(TIMEZONE).format('ddd MMM D, YYYY h:mm A');
+            if (!value) return '';
+            return dayjs(value).tz(TIMEZONE).format('ddd MMM D, YYYY h:mm A');
         }
     },
     { field: 'opponentname', headerName: 'Opponent', flex: 1, minWidth: 130 },
@@ -61,8 +61,8 @@ const pastMatchesColumns = withMinWidths([
     { field: 'score', headerName: 'Score', flex: 1 },
     { field: 'matchresult', headerName: 'Result', flex: 1 },
     { field: 'hasroster', headerName: 'Roster'
-        // valueFormatter: params => {
-        //     if (!params.value) return 0;
+        // valueFormatter: value => {
+        //     if (!value) return 0;
         // }
     },
     { field: 'hasstats', headerName: 'Stats' }
@@ -71,10 +71,10 @@ const pastMatchesColumns = withMinWidths([
 const futureMatchesColumns = withMinWidths([
     { field: 'eventname', headerName: 'Event', flex: 3, minWidth: 160 },
     { field: 'matchdate', headerName: 'Match Date', flex: 1, minWidth: 190,
-        valueFormatter: params => {
+        valueFormatter: value => {
             // Check if value is valid to avoid errors
-            if (!params.value) return '';
-            return dayjs(params.value).tz(TIMEZONE).format('ddd MMM D, YYYY h:mm A');
+            if (!value) return '';
+            return dayjs(value).tz(TIMEZONE).format('ddd MMM D, YYYY h:mm A');
         }
     },
     { field: 'opponentname', headerName: 'Opponent', flex: 1, minWidth: 130 },
@@ -84,10 +84,10 @@ const futureMatchesColumns = withMinWidths([
 const postponedMatchesColumns = withMinWidths([
     { field: 'eventname', headerName: 'Event', flex: 3, minWidth: 160 },
     { field: 'matchdate', headerName: 'Original Date', flex: 2, minWidth: 190,
-        valueFormatter: params => {
+        valueFormatter: value => {
             // Check if value is valid to avoid errors
-            if (!params.value) return '';
-            return dayjs(params.value).tz(TIMEZONE).format('ddd MMM D, YYYY h:mm A');
+            if (!value) return '';
+            return dayjs(value).tz(TIMEZONE).format('ddd MMM D, YYYY h:mm A');
         }
     },
     { field: 'opponentname', headerName: 'Opponent', flex: 1, minWidth: 130 },
@@ -1266,11 +1266,9 @@ class Matches extends React.Component {
                 paginationMode="server"
                 rowCount={TotalRecords}
 
-                pageSize={PageSize}
-                rowsPerPageOptions={[ 10, 20 ]}
-                page={PageNo}
-                onPageChange={page => this.onLoadFutureMatches({ page })}
-                onPageSizeChange={pageSize => this.onLoadFutureMatches({ pageSize })}
+                paginationModel={{ page: PageNo, pageSize: PageSize }}
+                pageSizeOptions={[ 10, 20 ]}
+                onPaginationModelChange={({ page, pageSize }) => this.onLoadFutureMatches({ page, pageSize })}
 
                 onRowClick={({ row }) => this.onToggleShowEditPopup({ ShowEditPopup: true, ShowEditPopup_Data: row })}
             />
@@ -1291,11 +1289,9 @@ class Matches extends React.Component {
                 paginationMode="server"
                 rowCount={TotalRecords}
 
-                pageSize={PageSize}
-                rowsPerPageOptions={[ 10, 20 ]}
-                page={PageNo}
-                onPageChange={page => this.onLoadPastMatches({ page })}
-                onPageSizeChange={pageSize => this.onLoadPastMatches({ pageSize })}
+                paginationModel={{ page: PageNo, pageSize: PageSize }}
+                pageSizeOptions={[ 10, 20 ]}
+                onPaginationModelChange={({ page, pageSize }) => this.onLoadPastMatches({ page, pageSize })}
 
                 onRowClick={({ row }) => this.onToggleShowEditPopup({ ShowEditPopup: true, ShowEditPopup_Data: row })}
             />
@@ -1316,11 +1312,9 @@ class Matches extends React.Component {
                 paginationMode="server"
                 rowCount={TotalRecords}
 
-                pageSize={PageSize}
-                rowsPerPageOptions={[ 10, 20 ]}
-                page={PageNo}
-                onPageChange={page => this.onLoadPostponedMatches({ page })}
-                onPageSizeChange={pageSize => this.onLoadPostponedMatches({ pageSize })}
+                paginationModel={{ page: PageNo, pageSize: PageSize }}
+                pageSizeOptions={[ 10, 20 ]}
+                onPaginationModelChange={({ page, pageSize }) => this.onLoadPostponedMatches({ page, pageSize })}
 
                 onRowClick={({ row }) => this.onToggleShowEditPopup({ ShowEditPopup: true, ShowEditPopup_Data: row })}
             />

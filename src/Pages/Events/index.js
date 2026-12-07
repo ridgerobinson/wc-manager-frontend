@@ -27,7 +27,7 @@ const columns = withMinWidths([
     { field: 'competitionname', headerName: 'Competition', flex: 1, minWidth: 140 },
     { field: 'seasonname', headerName: 'Season', flex: 1, minWidth: 110 },
     { field: 'rosterlimit', headerName: 'Roster Limit', flex: 1 },
-    { field: 'isfirstteam', headerName: 'First Team', flex: 1, valueFormatter: params => params.value ? 'Yes' : 'No' }
+    { field: 'isfirstteam', headerName: 'First Team', flex: 1, valueFormatter: value => value ? 'Yes' : 'No' }
 ]);
 
 const ShowEditPopup_Data_Init = { id: 0, hexcode: '', competitionid: 0, competitionname: '', seasonid: 0, seasonname: '', teamid: 0, teamname: '', rosterlimit: '', isfirstteam: false, delete_warning: false };
@@ -231,11 +231,9 @@ class Events extends React.Component {
                 paginationMode="server"
                 rowCount={TotalRecords}
                 
-                pageSize={PageSize}
-                rowsPerPageOptions={[ 10, 20 ]}
-                page={PageNo}
-                onPageChange={page => this.onLoadEvents({ page })}
-                onPageSizeChange={pageSize => this.onLoadEvents({ pageSize })}
+                paginationModel={{ page: PageNo, pageSize: PageSize }}
+                pageSizeOptions={[ 10, 20 ]}
+                onPaginationModelChange={({ page, pageSize }) => this.onLoadEvents({ page, pageSize })}
 
                 onRowClick={({ row }) => this.onToggleShowEditPopup({ ShowEditPopup: true, ShowEditPopup_Data: row })}
             />

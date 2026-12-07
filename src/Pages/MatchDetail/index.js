@@ -46,10 +46,10 @@ const MatchDetailsTable_columns = [
     // { field: 'matchid', headerName: 'Id', width: 70 },
     { field: 'eventname', headerName: 'Event', flex: 2 },
     { field: 'matchdate', headerName: 'Match Date', flex: 2,
-        valueFormatter: params => {
+        valueFormatter: value => {
             // Check if value is valid to avoid errors
-            if (!params.value) return '';
-            return dayjs(params.value).tz(TIMEZONE).format('YYYY/MM/DD hh:mm A');
+            if (!value) return '';
+            return dayjs(value).tz(TIMEZONE).format('YYYY/MM/DD hh:mm A');
         }
     },
     { field: 'opponentname', headerName: 'Opponent', flex: 2 },

@@ -24,10 +24,10 @@ const TIMEZONE = 'America/New_York';
 const MatchStatsTable_columns = withMinWidths([
     { field: 'eventname', headerName: 'Event', flex: 3, minWidth: 160 },
     { field: 'matchdate', headerName: 'Match Date', flex: 2, minWidth: 170,
-        valueFormatter: params => {
+        valueFormatter: value => {
             // Check if value is valid to avoid errors
-            if (!params.value) return '';
-            return dayjs(params.value).tz(TIMEZONE).format('YYYY/MM/DD hh:mm A');
+            if (!value) return '';
+            return dayjs(value).tz(TIMEZONE).format('YYYY/MM/DD hh:mm A');
         }
     },
     { field: 'opponentname', headerName: 'Opponent', flex: 2 },
@@ -38,7 +38,7 @@ const MatchStatsTable_columns = withMinWidths([
     { field: 'assists', headerName: 'Assists', flex: 1 },
     {
         field: 'starter', headerName: 'Started', flex: 1,
-        valueGetter: params => !!params.row.trackstarts ? params.row.starter : 'n/a'
+        valueGetter: (value, row) => !!row.trackstarts ? row.starter : 'n/a'
     },
     { field: 'captain', headerName: 'Captain', flex: 1 },
     { field: 'mom', headerName: 'MOM', flex: 1 }

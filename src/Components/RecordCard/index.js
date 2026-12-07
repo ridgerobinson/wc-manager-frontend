@@ -10,8 +10,8 @@ import EditIcon from '@mui/icons-material/Edit';
 
 const formatValue = (column, row) => {
     let value = row[column.field];
-    if (column.valueGetter) value = column.valueGetter({ row, value, field: column.field });
-    if (column.valueFormatter) value = column.valueFormatter({ value, field: column.field });
+    if (column.valueGetter) value = column.valueGetter(value, row, column);
+    if (column.valueFormatter) value = column.valueFormatter(value, row, column);
     return value === null || value === undefined || value === '' ? '–' : value;
 };
 

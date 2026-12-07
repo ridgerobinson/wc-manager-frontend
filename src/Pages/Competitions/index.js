@@ -107,11 +107,9 @@ class Competitions extends React.Component {
                 paginationMode="server"
                 rowCount={TotalRecords}
                 
-                pageSize={PageSize}
-                rowsPerPageOptions={[ 10, 20 ]}
-                page={PageNo}
-                onPageChange={page => this.onLoadCompetitions({ page })}
-                onPageSizeChange={pageSize => this.onLoadCompetitions({ pageSize })}
+                paginationModel={{ page: PageNo, pageSize: PageSize }}
+                pageSizeOptions={[ 10, 20 ]}
+                onPaginationModelChange={({ page, pageSize }) => this.onLoadCompetitions({ page, pageSize })}
 
                 onRowClick={({ row }) => this.onToggleShowEditPopup({ ShowEditPopup: true, ShowEditPopup_Data: row })}
             />
