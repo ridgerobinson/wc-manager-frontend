@@ -6,6 +6,7 @@ import { DataGrid } from '@mui/x-data-grid';
 
 import CollapsibleFilters from '../../Components/CollapsibleFilters';
 import TeamLevelToggle, { getSavedTeamLevel } from '../../Components/TeamLevelToggle';
+import MilestonesPanel from '../../Components/MilestonesPanel';
 import RecordCard from '../../Components/RecordCard';
 import { withMinWidths } from '../../Utils/gridColumns';
 
@@ -30,6 +31,7 @@ const overallStatsColumns = withMinWidths([
     { field: 'wins', headerName: 'W', flex: 1 },
     { field: 'ties', headerName: 'T', flex: 1 },
     { field: 'losses', headerName: 'L', flex: 1 },
+    { field: 'shootouts', headerName: 'Pens', description: 'Penalty shootouts won–lost. Shootouts count as ties above.', flex: 1, valueGetter: (value, row) => `${+row.shootoutwins || 0}–${+row.shootoutlosses || 0}` },
     { field: 'winningpercentage', headerName: '%', flex: 1 },
     { field: 'goalsfor', headerName: 'GF', flex: 1 },
     { field: 'goalsagainst', headerName: 'GA', flex: 1 },
@@ -50,7 +52,8 @@ const playerStatsColumns = withMinWidths([
         renderCell: params => params.api.getSortedRowIds().indexOf(params.id) + 1,
     },
     { field: 'playername', headerName: 'Player', flex: 2, minWidth: 150 },
-    { field: 'gamesplayed', headerName: 'Games', flex: 1 },
+    { field: 'gamesplayed', headerName: 'Apps', description: 'Appearances: started or came on as a sub', flex: 1 },
+    { field: 'available', headerName: 'Avail', description: 'Named in the squad, whether used or not', flex: 1 },
     { field: 'goals', headerName: 'Goals', flex: 1 },
     { field: 'assists', headerName: 'Assists', flex: 1 },
     { field: 'goalcontributions', headerName: 'GC', flex: 1 },
@@ -577,6 +580,10 @@ class Players extends React.Component {
     render() {
         return (
             <>
+                <MilestonesPanel />
+
+                <Box sx={{ height: { xs: 16, sm: 24 } }} />
+
                 {this.renderStatisticsTable()}
             </>
         )

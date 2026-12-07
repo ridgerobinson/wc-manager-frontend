@@ -9,26 +9,39 @@ import { AdapterDayjs } from '@mui/x-date-pickers/AdapterDayjs'
 import { LocalizationProvider } from '@mui/x-date-pickers';
 import { ToastContainer } from 'react-toastify';
 
-import Clubs from './Pages/Clubs';
-import Competitions from './Pages/Competitions';
-import Events from './Pages/Events';
-import Locations from './Pages/Locations';
-import MatchDetail from './Pages/MatchDetail';
-import Matches from './Pages/Matches';
-import Login from './Pages/Login';
-import Logout from './Pages/Logout';
-import PlayerDetail from './Pages/PlayerDetail';
-import Players from './Pages/Players';
-import Seasons from './Pages/Seasons';
-import Statistics from './Pages/Statistics';
-import Teams from './Pages/Teams';
 
 import PageWithDrawer from './Components/PageWithDrawer';
+
+import Box from '@mui/material/Box';
+import CircularProgress from '@mui/material/CircularProgress';
+
+// Each page is loaded when first opened, so phones don't download every page up front
+const Clubs = React.lazy(() => import('./Pages/Clubs'));
+const DataHealth = React.lazy(() => import('./Pages/DataHealth'));
+const Competitions = React.lazy(() => import('./Pages/Competitions'));
+const Events = React.lazy(() => import('./Pages/Events'));
+const Insights = React.lazy(() => import('./Pages/Insights'));
+const Locations = React.lazy(() => import('./Pages/Locations'));
+const MatchDetail = React.lazy(() => import('./Pages/MatchDetail'));
+const Matches = React.lazy(() => import('./Pages/Matches'));
+const Login = React.lazy(() => import('./Pages/Login'));
+const Logout = React.lazy(() => import('./Pages/Logout'));
+const PlayerDetail = React.lazy(() => import('./Pages/PlayerDetail'));
+const Players = React.lazy(() => import('./Pages/Players'));
+const SeasonRecap = React.lazy(() => import('./Pages/SeasonRecap'));
+const Seasons = React.lazy(() => import('./Pages/Seasons'));
+const Statistics = React.lazy(() => import('./Pages/Statistics'));
+const Teams = React.lazy(() => import('./Pages/Teams'));
+
+const PageLoading = () => <Box sx={{ display: 'flex', justifyContent: 'center', py: 6 }}><CircularProgress /></Box>;
 
 import 'react-big-calendar/lib/css/react-big-calendar.css';
 import 'react-toastify/dist/ReactToastify.css';
 
 const IGNORE_PATHS = [ '/logout' ];
+
+// Public pages: no login check, no drawer
+const isPublicPath = pathname => pathname.startsWith('/recap/');
 
 const HOME_PATH = '/statistics';
 
@@ -43,7 +56,7 @@ class App extends React.Component {
             this.onUpdateCurrentLocation(location.pathname);
         });
 
-        if (IGNORE_PATHS.indexOf(window.location.pathname) === -1) this.props.CheckLogin();
+        if (IGNORE_PATHS.indexOf(window.location.pathname) === -1 && !isPublicPath(window.location.pathname)) this.props.CheckLogin();
     }
 
     componentWillUnmount() {
@@ -67,7 +80,10 @@ class App extends React.Component {
                     />
 
                     <Router history={history}>
-                        {
+                        <React.Suspense fallback={<PageLoading />}>
+                        <Routes>
+                        <Route path="/recap/:token" element={<SeasonRecap />} />
+                        <Route path="*" element={
                             !IsLoggedIn ?
                             <Routes>
                                 <Route path="/login" exact element={<Login />} />
@@ -80,10 +96,14 @@ class App extends React.Component {
                         :
                             
                             <PageWithDrawer CurrentPathname={this.state.CurrentPathname}>
+                                {/* Inner boundary keeps the menu and header on screen while a page loads */}
+                                <React.Suspense fallback={<PageLoading />}>
                                 <Routes>
                                     <Route path="/clubs" exact element={<Clubs />} />
+                                    <Route path="/data-health" exact element={<DataHealth />} />
                                     <Route path="/competitions" exact element={<Competitions />} />
                                     <Route path="/events" exact element={<Events />} />
+                                    <Route path="/insights" exact element={<Insights />} />
                                     <Route path="/locations" exact element={<Locations />} />
                                     <Route path="/matches" exact element={<Matches />} />
                                     <Route path="/matches/:MatchId" exact element={<MatchDetail />} />
@@ -98,8 +118,11 @@ class App extends React.Component {
                                     {/* Home page, and anything unknown (including /login once signed in) */}
                                     <Route path="*" element={<Navigate to={HOME_PATH} replace />} />
                                 </Routes>
+                                </React.Suspense>
                             </PageWithDrawer>
-                        }
+                        } />
+                        </Routes>
+                        </React.Suspense>
                     </Router>
                 </LocalizationProvider>
             </>

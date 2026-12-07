@@ -14,18 +14,39 @@ import DialogContent from '@mui/material/DialogContent';
 import DialogContentText from '@mui/material/DialogContentText';
 import DialogTitle from '@mui/material/DialogTitle';
 import Link from '@mui/material/Link';
+import MenuItem from '@mui/material/MenuItem';
 import TextField from '@mui/material/TextField';
 
 import AddIcon from '@mui/icons-material/LibraryAdd';
 
+import dayjs from 'dayjs';
+import utc from 'dayjs/plugin/utc';
+import timezone from 'dayjs/plugin/timezone';
+
+dayjs.extend(utc);
+dayjs.extend(timezone);
+
+const TIMEZONE = 'America/New_York';
+
+const formatDate = value => value ? dayjs(value).tz(TIMEZONE).format('MMM D, YYYY') : '';
+
+// Sorting happens on the server (the list is paged), so only columns it knows how to sort are sortable
 const columns = withMinWidths([
-    { field: 'playerid', headerName: 'Id', width: 70 },
+    { field: 'playerid', headerName: 'Id', width: 70, sortable: false },
     { field: 'playername', headerName: 'Player', flex: 2, minWidth: 150 },
-    { field: 'playeremail', headerName: 'Email', flex: 1, minWidth: 180 },
-    { field: 'playerphone', headerName: 'Phone', flex: 1 }
+    { field: 'playerposition', headerName: 'Position', flex: 1, minWidth: 100 },
+    { field: 'apps', headerName: 'Apps', flex: 1, minWidth: 120, type: 'number' },
+    { field: 'available', headerName: 'Avail', flex: 1, minWidth: 120, type: 'number' },
+    { field: 'lastmatch', headerName: 'Last match', flex: 1, minWidth: 130, valueFormatter: formatDate },
+    { field: 'playeremail', headerName: 'Email', flex: 1, minWidth: 180, sortable: false },
+    { field: 'playerphone', headerName: 'Phone', flex: 1, sortable: false }
 ]);
 
-const ShowEditPopup_Data_Init = { id: 0, playeremail: '', playername: '', playerphone: '', delete_warning: false, matchingplayer_warning: false };
+const POSITIONS = [ 'GK', 'CB', 'FB', 'CM', 'FWD' ];
+const DEFAULT_SORT = [ { field: 'playername', sort: 'asc' } ];
+const MOST_MATCHES_SORT = [ { field: 'apps', sort: 'desc' } ];
+
+const ShowEditPopup_Data_Init = { id: 0, playeremail: '', playername: '', playerphone: '', playerposition: '', delete_warning: false, matchingplayer_warning: false };
 
 class Players extends React.Component {
     state = {
@@ -35,6 +56,8 @@ class Players extends React.Component {
         PageSize: 100,
         SearchName_Previous: '',
         SearchName: '',
+        PositionFilter: '',
+        SortModel: DEFAULT_SORT,
         SkipCheck: 0,
         TotalRecords: 0,
 
@@ -43,7 +66,10 @@ class Players extends React.Component {
     }
     
     componentDidMount() {
-        this.onLoadPlayers({});
+        // Data health links here with a player's name to search for
+        const search = history.location.state?.search;
+        if (search) this.setState({ SearchName: search, SearchName_Previous: search }, () => this.onLoadPlayers({}));
+        else this.onLoadPlayers({});
     }
 
     onAddSameNamePlayer = () => {
@@ -65,7 +91,24 @@ class Players extends React.Component {
     }
 
     onChangeName_Search = event => {
-        this.setState({ SearchName: event.target.value, SearchName_Previous: event.target.value }, () => this.onLoadPlayers({}));
+        this.setState({ SearchName: event.target.value, SearchName_Previous: event.target.value, PageNo: 0 }, () => this.onLoadPlayers({}));
+    }
+
+    // Picking "No position" shows the most-played players first, the ones most worth filling in
+    onChangePositionFilter = event => {
+        const PositionFilter = event.target.value;
+        const SortModel = PositionFilter === 'None' ? MOST_MATCHES_SORT : this.state.SortModel;
+        this.setState({ PositionFilter, SortModel, PageNo: 0 }, () => this.onLoadPlayers({}));
+    }
+
+    onChangeSort = SortModel => {
+        this.setState({ SortModel: SortModel.length ? SortModel : DEFAULT_SORT, PageNo: 0 }, () => this.onLoadPlayers({ page: 0 }));
+    }
+
+    onChangePosition = event => {
+        var ShowEditPopup_Data = { ...this.state.ShowEditPopup_Data };
+        ShowEditPopup_Data.playerposition = event.target.value;
+        this.setState({ ShowEditPopup_Data });
     }
 
     onChangePhone = event => {
@@ -90,10 +133,10 @@ class Players extends React.Component {
     onInsertEditPlayer = event => {
         event.preventDefault();
 
-        var { playerid: PlayerId, playeremail: PlayerEmail, playername: PlayerName, playerphone: PlayerPhone } = this.state.ShowEditPopup_Data;
+        var { playerid: PlayerId, playeremail: PlayerEmail, playername: PlayerName, playerphone: PlayerPhone, playerposition: PlayerPosition } = this.state.ShowEditPopup_Data;
         var { SkipCheck } = this.state;
 
-        this.props.InsertEditPlayer({ PlayerId, PlayerEmail, PlayerName, PlayerPhone, SkipCheck }).then(({ MatchingPlayer }) => {
+        this.props.InsertEditPlayer({ PlayerId, PlayerEmail, PlayerName, PlayerPhone, PlayerPosition, SkipCheck }).then(({ MatchingPlayer }) => {
             if (MatchingPlayer) this.onShowMatchingPlayerWarning();
             else {
                 // this.onToggleShowEditPopup({});
@@ -104,7 +147,8 @@ class Players extends React.Component {
     }
 
     onLoadPlayers = ({ page: PageNo, pageSize: PageSize }) => {
-        var { SearchName } = this.state;
+        var { PositionFilter: Position, SearchName, SortModel } = this.state;
+        var { field: SortField, sort: SortDirection } = SortModel[0] || DEFAULT_SORT[0];
         PageNo = PageNo !== undefined ? PageNo : this.state.PageNo;
         PageSize = PageSize !== undefined ? PageSize : this.state.PageSize;
 
@@ -113,7 +157,7 @@ class Players extends React.Component {
         this.setState({ PageNo, PageSize }, () => {
             PageNo++;
 
-            this.props.GetPlayers({ PageNo, PageSize, SearchName }).then(({ Players, IsMoreResults, TotalRecords }) => {
+            this.props.GetPlayers({ PageNo, PageSize, SearchName, Position, SortField, SortDirection }).then(({ Players, IsMoreResults, TotalRecords }) => {
                 this.setState({ Players, IsMoreResults, TotalRecords });
             });
         });
@@ -138,7 +182,7 @@ class Players extends React.Component {
     }
 
     renderPlayersTable = () => {
-        var { Players, PageNo, PageSize, TotalRecords } = this.state;
+        var { Players, PageNo, PageSize, SortModel, TotalRecords } = this.state;
 
         return (
             <DataGrid
@@ -154,6 +198,10 @@ class Players extends React.Component {
                 paginationModel={{ page: PageNo, pageSize: PageSize }}
                 pageSizeOptions={[ 10, 20 ]}
                 onPaginationModelChange={({ page, pageSize }) => this.onLoadPlayers({ page, pageSize })}
+
+                sortingMode="server"
+                sortModel={SortModel}
+                onSortModelChange={this.onChangeSort}
 
                 onRowClick={({ row }) => this.onToggleShowEditPopup({ ShowEditPopup: true, ShowEditPopup_Data: row })}
             />
@@ -297,6 +345,21 @@ class Players extends React.Component {
                             onChange={this.onChangePhone}
                             value={ShowEditPopup_Data.playerphone}
                         />
+
+                        <TextField
+                            select
+                            margin="dense"
+                            id="playerposition"
+                            name="playerposition"
+                            label="Position"
+                            fullWidth
+                            variant="standard"
+                            onChange={this.onChangePosition}
+                            value={ShowEditPopup_Data.playerposition || ''}
+                        >
+                            <MenuItem value=""><em>None</em></MenuItem>
+                            {POSITIONS.map(position => <MenuItem key={position} value={position}>{position}</MenuItem>)}
+                        </TextField>
                     </DialogContent>
 
                     <DialogActions sx={{ flexWrap: 'wrap', gap: 1, px: 3, py: 1.5 }}>
@@ -311,14 +374,27 @@ class Players extends React.Component {
 
     renderSearchPlayer = () => {
         return (
-            <>
+            <Box sx={{ display: 'flex', flexDirection: { xs: 'column', sm: 'row' }, gap: 2 }}>
                 <TextField
                     sx={{ width: { xs: '100%', sm: 320 } }}
                     label="Search by player name"
                     value={this.state.SearchName}
                     onChange={this.onChangeName_Search}
                 />
-            </>
+                <TextField
+                    select
+                    sx={{ width: { xs: '100%', sm: 200 } }}
+                    label="Position"
+                    value={this.state.PositionFilter}
+                    onChange={this.onChangePositionFilter}
+                    SelectProps={{ displayEmpty: true }}
+                    InputLabelProps={{ shrink: true }}
+                >
+                    <MenuItem value="">All positions</MenuItem>
+                    <MenuItem value="None">No position</MenuItem>
+                    {POSITIONS.map(position => <MenuItem key={position} value={position}>{position}</MenuItem>)}
+                </TextField>
+            </Box>
         );
     }
 

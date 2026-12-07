@@ -1,4 +1,5 @@
 import React from 'react';
+import { formatMatchResult, shootoutToSave } from '../../Utils/matchResult';
 import { connect } from 'react-redux';
 import history from '../../history';
 import { DeleteMatch, GetCompetitions, GetEvents, GetLocations, GetMatches, GetMatchStatuses, GetMatchTypes, GetSeasons, GetTeams, InsertEditMatch } from '../../Services/Actions';
@@ -59,7 +60,7 @@ const pastMatchesColumns = withMinWidths([
     // { field: 'matchstatusname', headerName: 'Match Status', flex: 1 },
     // { field: 'matchtypename', headerName: 'Match Type', flex: 1 },
     { field: 'score', headerName: 'Score', flex: 1 },
-    { field: 'matchresult', headerName: 'Result', flex: 1 },
+    { field: 'matchresult', headerName: 'Result', flex: 1, minWidth: 110, valueFormatter: (value, row) => formatMatchResult(value, row) },
     { field: 'hasroster', headerName: 'Roster'
         // valueFormatter: value => {
         //     if (!value) return 0;
@@ -94,7 +95,7 @@ const postponedMatchesColumns = withMinWidths([
     { field: 'locationname', headerName: 'Location', flex: 1, minWidth: 130 }
 ]);
 
-const ShowEditPopup_Data_Init = { matchid: 0, eventid: 0, eventname: '', gamenotes: '', matchdate: dayjs(), opponentid: 0, opponentname: '', homeawayid: 0, homeawayname: '', locationid: 0, locationname: '', matchtypeid: 0, matchtypename: '', matchstatusid: 0, matchstatusname: '', teamscore: '', opponentscore: '', trackstarts: 0, delete_warning: false, last_added_match_id: 0 };
+const ShowEditPopup_Data_Init = { matchid: 0, eventid: 0, eventname: '', gamenotes: '', matchdate: dayjs(), opponentid: 0, opponentname: '', homeawayid: 0, homeawayname: '', locationid: 0, locationname: '', matchtypeid: 0, matchtypename: '', matchstatusid: 0, matchstatusname: '', teamscore: '', opponentscore: '', pkteamscore: '', pkopponentscore: '', trackstarts: 0, delete_warning: false, last_added_match_id: 0 };
 const FILTERS_INIT = { Competitions: [], EndDate: dayjs().endOf('month').endOf('week').tz(TIMEZONE).format('YYYY-MM-DD'), Events: [], Seasons: [], StartDate: dayjs().startOf('month').startOf('week').tz(TIMEZONE).format('YYYY-MM-DD'), TeamsOpponents: [], Teams: [] };
 
 class Matches extends React.Component {
@@ -329,6 +330,14 @@ class Matches extends React.Component {
         this.setState({ ShowEditPopup_Data });
     }
 
+    onChangePkTeamScore = event => {
+        this.setState({ ShowEditPopup_Data: { ...this.state.ShowEditPopup_Data, pkteamscore: event.target.value } });
+    }
+
+    onChangePkOpponentScore = event => {
+        this.setState({ ShowEditPopup_Data: { ...this.state.ShowEditPopup_Data, pkopponentscore: event.target.value } });
+    }
+
     onChangeTeamScore = event => {
         var ShowEditPopup_Data = { ...this.state.ShowEditPopup_Data };
         ShowEditPopup_Data.teamscore = event.target.value;
@@ -359,7 +368,7 @@ class Matches extends React.Component {
 
         var { matchid: MatchId, eventid: EventId, gamenotes: GameNotes, matchdate: MatchDate, locationid: LocationId, opponentid: OpponentId, homeawayname: HomeAway, matchtypeid: MatchTypeId, matchstatusid: MatchStatusId, teamscore: TeamScore, opponentscore: OpponentScore, trackstarts: TrackStarts } = this.state.ShowEditPopup_Data;
 
-        this.props.InsertEditMatch({ EventId, GameNotes, HomeAway, MatchDate, MatchId, MatchStatusId, MatchTypeId, LocationId, OpponentId, OpponentScore, TeamScore, TrackStarts }).then(({ Match }) => {
+        this.props.InsertEditMatch({ EventId, GameNotes, HomeAway, MatchDate, MatchId, MatchStatusId, MatchTypeId, LocationId, OpponentId, OpponentScore, TeamScore, TrackStarts, ...shootoutToSave(this.state.ShowEditPopup_Data) }).then(({ Match }) => {
             if (this.state.CalendarType === 'Calendar') this.onToggleShowEditPopup({});
             else this.onResetMatch({ last_added_match_id: Match.id });
 
@@ -1238,6 +1247,10 @@ class Matches extends React.Component {
                             opponentScore={ShowEditPopup_Data.opponentscore}
                             onChangeTeamScore={this.onChangeTeamScore}
                             onChangeOpponentScore={this.onChangeOpponentScore}
+                            pkTeamScore={ShowEditPopup_Data.pkteamscore}
+                            pkOpponentScore={ShowEditPopup_Data.pkopponentscore}
+                            onChangePkTeamScore={this.onChangePkTeamScore}
+                            onChangePkOpponentScore={this.onChangePkOpponentScore}
                             opponentLabel={ShowEditPopup_Data.opponentname || 'Opponent'}
                         />
                     </DialogContent>

@@ -418,10 +418,10 @@ export const GetPlayerDetails = ({ PlayerId }) => async dispatch => {
     return {};
 }
 
-export const GetPlayers = ({ GetAll = 0, PageNo, PageSize, SearchName }) => async dispatch => {
+export const GetPlayers = ({ GetAll = 0, PageNo, PageSize, SearchName, Position, SortField, SortDirection }) => async dispatch => {
     dispatch({ type: TRYING_GET_DATA });
   
-    var data = { GetAll, PageNo, PageSize, SearchName };
+    var data = { GetAll, PageNo, PageSize, SearchName, Position, SortField, SortDirection };
   
     const response = await axiosInstance.post(`${BASE_API}players/players`, { ...data });
   
@@ -544,10 +544,10 @@ export const InsertEditLocation = ({ LocationId, LocationName }) => async dispat
     return {};
 }
 
-export const InsertEditMatch = ({ EventId, GameNotes, HomeAway, MatchDate, MatchId, MatchStatusId, MatchTypeId, LocationId, OpponentId, OpponentScore, TeamScore, TrackStarts }) => async dispatch => {
+export const InsertEditMatch = ({ EventId, GameNotes, HomeAway, MatchDate, MatchId, MatchStatusId, MatchTypeId, LocationId, OpponentId, OpponentScore, TeamScore, TrackStarts, PkTeamScore, PkOpponentScore }) => async dispatch => {
     dispatch({ type: TRYING_GET_DATA });
   
-    var data = { EventId, GameNotes, HomeAway, MatchDate, MatchId, MatchStatusId, MatchTypeId, LocationId, OpponentId, OpponentScore, TeamScore, TrackStarts };
+    var data = { EventId, GameNotes, HomeAway, MatchDate, MatchId, MatchStatusId, MatchTypeId, LocationId, OpponentId, OpponentScore, TeamScore, TrackStarts, PkTeamScore, PkOpponentScore };
   
     const response = await axiosInstance.post(`${BASE_API}matches/insertEditMatch`, { ...data }, { showSuccessToast: true });
   
@@ -594,10 +594,10 @@ export const InsertEditMatchRoster = ({ MatchId, MatchRoster }) => async dispatc
     return {};
 }
 
-export const InsertEditPlayer = ({ PlayerId, PlayerEmail, PlayerName, PlayerPhone, SkipCheck }) => async dispatch => {
+export const InsertEditPlayer = ({ PlayerId, PlayerEmail, PlayerName, PlayerPhone, PlayerPosition, SkipCheck }) => async dispatch => {
     dispatch({ type: TRYING_GET_DATA });
   
-    var data = { PlayerId, PlayerEmail, PlayerName, PlayerPhone, SkipCheck };
+    var data = { PlayerId, PlayerEmail, PlayerName, PlayerPhone, PlayerPosition, SkipCheck };
   
     const response = await axiosInstance.post(`${BASE_API}players/insertEditPlayer`, { ...data }, { showSuccessToast: true });
   

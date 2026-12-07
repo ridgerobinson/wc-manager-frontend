@@ -1,4 +1,5 @@
 import React from 'react';
+import { formatMatchResult } from '../../Utils/matchResult';
 import { connect } from 'react-redux';
 import { useParams } from 'react-router-dom';
 import history from '../../history';
@@ -7,6 +8,7 @@ import { GetPlayerDetails } from '../../Services/Actions';
 import Box from '@mui/material/Box';
 import CircularProgress from '@mui/material/CircularProgress';
 import { DataGrid } from '@mui/x-data-grid';
+import PlayerForm from '../../Components/PlayerForm';
 import RecordCard from '../../Components/RecordCard';
 import Paper from '@mui/material/Paper';
 import Typography from '@mui/material/Typography';
@@ -33,7 +35,7 @@ const MatchStatsTable_columns = withMinWidths([
     { field: 'opponentname', headerName: 'Opponent', flex: 2 },
     { field: 'locationname', headerName: 'Location', flex: 2 },
     { field: 'score', headerName: 'Score', flex: 1 },
-    { field: 'matchresult', headerName: 'Result', flex: 1 },
+    { field: 'matchresult', headerName: 'Result', flex: 1, minWidth: 110, valueFormatter: (value, row) => formatMatchResult(value, row) },
     { field: 'goals', headerName: 'Goals', flex: 1 },
     { field: 'assists', headerName: 'Assists', flex: 1 },
     {
@@ -45,7 +47,8 @@ const MatchStatsTable_columns = withMinWidths([
 ]);
 
 const playerStatsColumns = withMinWidths([
-    { field: 'gamesplayed', headerName: 'Games', flex: 1 },
+    { field: 'gamesplayed', headerName: 'Apps', description: 'Appearances: started or came on as a sub', flex: 1 },
+    { field: 'available', headerName: 'Avail', description: 'Named in the squad, whether used or not', flex: 1 },
     { field: 'goals', headerName: 'Goals', flex: 1 },
     { field: 'assists', headerName: 'Assists', flex: 1 },
     { field: 'goalcontributions', headerName: 'GC', flex: 1 },
@@ -175,6 +178,8 @@ class PlayerDetail extends React.Component {
                 {this.renderOverallStats()}
 
                 <Box sx={{ height: { xs: 24, sm: 40 } }} />
+
+                <PlayerForm matches={this.state.MatchStats} />
 
                 <Typography variant="h5" gutterBottom>Matches ({this.state.MatchStats.length})</Typography>
 

@@ -67,6 +67,8 @@ const GetPageTitleFromPathname = CurrentPathname => {
     if (CurrentPathname.indexOf('/competitions') !== -1) PageTitle = 'Competitions';
     else if (CurrentPathname.indexOf('/clubs') !== -1) PageTitle = 'Clubs';
     else if (CurrentPathname.indexOf('/events') !== -1) PageTitle = 'Events';
+    else if (CurrentPathname.indexOf('/insights') !== -1) PageTitle = 'Insights';
+    else if (CurrentPathname.indexOf('/data-health') !== -1) PageTitle = 'Data health';
     else if (CurrentPathname.indexOf('/locations') !== -1) PageTitle = 'Locations';
     else if (CurrentPathname.indexOf('/matches/') !== -1) PageTitle = 'Match Detail';
     else if (CurrentPathname.indexOf('/matches') !== -1) PageTitle = 'Matches';

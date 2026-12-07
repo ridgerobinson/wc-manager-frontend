@@ -1,5 +1,7 @@
 import React from 'react';
 import Box from '@mui/material/Box';
+import FormControlLabel from '@mui/material/FormControlLabel';
+import Switch from '@mui/material/Switch';
 import IconButton from '@mui/material/IconButton';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
@@ -54,15 +56,40 @@ function ScoreStepper({ id, label, value, onChange }) {
     );
 }
 
-// Side-by-side team/opponent score entry with large tap targets and a live result
-export default function ScoreInput({ teamScore, opponentScore, onChangeTeamScore, onChangeOpponentScore, teamLabel = 'Team', opponentLabel = 'Opponent' }) {
+export const resultLabel = ({ result, pkTeamScore, pkOpponentScore }) => {
+    if (result !== 'TIE' || isBlank(pkTeamScore) || isBlank(pkOpponentScore) || +pkTeamScore === +pkOpponentScore) return result;
+    return `TIE, ${+pkTeamScore > +pkOpponentScore ? 'won' : 'lost'} ${pkTeamScore}–${pkOpponentScore} on penalties`;
+};
+
+// Side-by-side team/opponent score entry with large tap targets and a live result.
+// Pass the pk* props to allow a penalty shootout after a tied score: the shootout is kept apart from the score,
+// so its goals never count as goals.
+export default function ScoreInput({ teamScore, opponentScore, onChangeTeamScore, onChangeOpponentScore, teamLabel = 'Team', opponentLabel = 'Opponent', pkTeamScore, pkOpponentScore, onChangePkTeamScore, onChangePkOpponentScore }) {
     const hasResult = !isBlank(teamScore) && !isBlank(opponentScore);
     const result = !hasResult ? null : +teamScore > +opponentScore ? 'WIN' : +teamScore === +opponentScore ? 'TIE' : 'LOSS';
-    const resultColor = result === 'WIN' ? 'success.main' : result === 'LOSS' ? 'error.main' : 'text.secondary';
+
+    const allowsShootout = !!onChangePkTeamScore && result === 'TIE';
+    const hasShootoutValues = !isBlank(pkTeamScore) || !isBlank(pkOpponentScore);
+    const [ shootoutOpen, setShootoutOpen ] = React.useState(hasShootoutValues);
+    const showShootout = allowsShootout && (shootoutOpen || hasShootoutValues);
+
+    const shootoutResult = showShootout && !isBlank(pkTeamScore) && !isBlank(pkOpponentScore) && +pkTeamScore !== +pkOpponentScore
+        ? (+pkTeamScore > +pkOpponentScore ? 'WIN' : 'LOSS') : null;
+    const shootoutLevel = showShootout && !isBlank(pkTeamScore) && !isBlank(pkOpponentScore) && +pkTeamScore === +pkOpponentScore;
+
+    const colorFor = value => value === 'WIN' ? 'success.main' : value === 'LOSS' ? 'error.main' : 'text.secondary';
+
+    const toggleShootout = event => {
+        setShootoutOpen(event.target.checked);
+        if (!event.target.checked) {
+            emit(onChangePkTeamScore, '');
+            emit(onChangePkOpponentScore, '');
+        }
+    };
 
     return (
         <Box sx={{ border: 1, borderColor: 'divider', borderRadius: 1, p: 2 }}>
-            <Typography variant="overline" color="text.secondary">Score</Typography>
+            <Typography variant="overline" color="text.secondary">Score{onChangePkTeamScore ? ' (after extra time, without penalties)' : ''}</Typography>
 
             <Box sx={{ display: 'flex', flexDirection: { xs: 'column', sm: 'row' }, alignItems: { xs: 'stretch', sm: 'flex-end' }, gap: { xs: 1.5, sm: 1 } }}>
                 <ScoreStepper id="teamscore" label={teamLabel} value={teamScore} onChange={onChangeTeamScore} />
@@ -71,9 +98,30 @@ export default function ScoreInput({ teamScore, opponentScore, onChangeTeamScore
             </Box>
 
             {
+                allowsShootout &&
+                <FormControlLabel sx={{ mt: 1.5 }} control={<Switch checked={showShootout} onChange={toggleShootout} />} label="Went to a penalty shootout" />
+            }
+
+            {
+                showShootout &&
+                <Box sx={{ mt: 1, pt: 1.5, borderTop: 1, borderColor: 'divider' }}>
+                    <Typography variant="overline" color="text.secondary">Penalty shootout</Typography>
+                    <Box sx={{ display: 'flex', flexDirection: { xs: 'column', sm: 'row' }, alignItems: { xs: 'stretch', sm: 'flex-end' }, gap: { xs: 1.5, sm: 1 } }}>
+                        <ScoreStepper id="pkteamscore" label={`${teamLabel} penalties`} value={pkTeamScore} onChange={onChangePkTeamScore} />
+                        <Typography variant="h5" color="text.secondary" sx={{ pb: 1, display: { xs: 'none', sm: 'block' } }}>–</Typography>
+                        <ScoreStepper id="pkopponentscore" label={`${opponentLabel} penalties`} value={pkOpponentScore} onChange={onChangePkOpponentScore} />
+                    </Box>
+                    <Typography variant="caption" color="text.secondary" display="block" sx={{ mt: 1 }}>
+                        Shootout goals aren't goals: don't log them as goal events.
+                    </Typography>
+                    {shootoutLevel && <Typography variant="caption" color="error.main" display="block">A shootout can't end level.</Typography>}
+                </Box>
+            }
+
+            {
                 hasResult &&
-                <Typography align="center" sx={{ mt: 1.5, fontWeight: 600, color: resultColor }}>
-                    Match result: {result}
+                <Typography align="center" sx={{ mt: 1.5, fontWeight: 600, color: colorFor(shootoutResult || result) }}>
+                    Match result: {showShootout ? resultLabel({ result, pkTeamScore, pkOpponentScore }) : result}
                 </Typography>
             }
         </Box>

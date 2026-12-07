@@ -25,6 +25,15 @@ axiosInstance.interceptors.response.use(
 
     const showSuccessToast = response.config.showSuccessToast;
     
+    // The API answers 200 with Response: 0 when it refuses a request (e.g. validation): show why, not "successful"
+    if (response.data?.Response === 0) {
+      if (method !== 'get' && response.data.Error) toast.error(response.data.Error);
+      return response;
+    }
+
+    // A save that stopped to ask a question (e.g. a player with the same name exists) didn't save anything yet
+    if (response.data?.MatchingPlayer) return response;
+
     if (method !== 'get' && !!showSuccessToast) {
       // Look for a specific message from your backend, or use a default
       const successMessage = response.data?.message || 'Operation successful!';

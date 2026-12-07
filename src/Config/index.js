@@ -1,1 +1,1 @@
-export const BASE_API = process.env.REACT_APP_BASE_API;
+export const BASE_API = import.meta.env.REACT_APP_BASE_API;
