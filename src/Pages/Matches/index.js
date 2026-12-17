@@ -2,9 +2,12 @@ import React from 'react';
 import { formatMatchResult, shootoutToSave } from '../../Utils/matchResult';
 import { connect } from 'react-redux';
 import history from '../../history';
-import { DeleteMatch, GetCompetitions, GetEvents, GetLocations, GetMatches, GetMatchStatuses, GetMatchTypes, GetSeasons, GetTeams, InsertEditMatch } from '../../Services/Actions';
+import { DeleteMatch, DeleteMatchVideo, GetCompetitions, GetEvents, GetLocations, GetMatchDetails, GetMatches, GetMatchStatuses, GetMatchTypes, GetSeasons, GetTeams, InsertEditMatch, InsertEditMatchVideo } from '../../Services/Actions';
+import { setMatchesNoVideo } from '../../Services/insightsApi';
+import { readIds, readInt, readQuery, scrollMemory, writeQuery } from '../../Utils/listState';
 
 import Calendar from '../../Components/Calendar';
+import MatchVideos from '../../Components/MatchVideos';
 import CollapsibleFilters from '../../Components/CollapsibleFilters';
 import TeamLevelToggle, { getSavedTeamLevel } from '../../Components/TeamLevelToggle';
 import ScoreInput from '../../Components/ScoreInput';
@@ -129,9 +132,64 @@ const postponedMatchesColumns = withMinWidths([
 const ShowEditPopup_Data_Init = { matchid: 0, eventid: 0, eventname: '', gamenotes: '', matchdate: dayjs(), opponentid: 0, opponentname: '', homeawayid: 0, homeawayname: '', locationid: 0, locationname: '', matchtypeid: 0, matchtypename: '', matchstatusid: 0, matchstatusname: '', teamscore: '', opponentscore: '', pkteamscore: '', pkopponentscore: '', trackstarts: 0, delete_warning: false, last_added_match_id: 0 };
 const FILTERS_INIT = { Competitions: [], EndDate: dayjs().endOf('month').endOf('week').tz(TIMEZONE).format('YYYY-MM-DD'), Events: [], Seasons: [], StartDate: dayjs().startOf('month').startOf('week').tz(TIMEZONE).format('YYYY-MM-DD'), TeamsOpponents: [], Teams: [] };
 
+// Filters, paging and view are kept in the address bar (ids only), so Back and refresh bring them back.
+// Each filter: query key, Filters key, the id and name fields of its options.
+const FILTER_PARAMS = [
+    { param: 'competitions', key: 'Competitions', id: 'competitionid', name: 'competitionname' },
+    { param: 'events', key: 'Events', id: 'eventid', name: 'eventname' },
+    { param: 'seasons', key: 'Seasons', id: 'seasonid', name: 'seasonname' },
+    { param: 'opponents', key: 'TeamsOpponents', id: 'teamid', name: 'teamname' },
+    { param: 'teams', key: 'Teams', id: 'teamid', name: 'teamname' }
+];
+// Each table: state key and the query keys for its page (1-based in the address) and page size
+const TABLE_PARAMS = [
+    { key: 'FutureMatches', page: 'futurePage', size: 'futureSize' },
+    { key: 'PastMatches', page: 'pastPage', size: 'pastSize' },
+    { key: 'PostponedMatches', page: 'postponedPage', size: 'postponedSize' }
+];
+const DEFAULT_PAGE_SIZE = 10;
+const PAGE_SIZE_OPTIONS = [ 10, 20 ];
+
+// Starting state from the address bar. Filters start as id-only placeholders; their names are looked up after.
+const stateFromQuery = () => {
+    var query = readQuery();
+    var Filters = { ...FILTERS_INIT };
+    FILTER_PARAMS.forEach(({ param, key, id, name }) => {
+        Filters[key] = readIds(query[param]).map(value => ({ [id]: value, [name]: '…' }));
+    });
+
+    var tables = {};
+    TABLE_PARAMS.forEach(({ key, page, size }) => {
+        var PageSize = readInt(query[size], DEFAULT_PAGE_SIZE);
+        tables[key] = {
+            Matches: [],
+            IsMoreResults: null,
+            PageNo: Math.max(readInt(query[page], 1) - 1, 0),
+            PageSize: PAGE_SIZE_OPTIONS.includes(PageSize) ? PageSize : DEFAULT_PAGE_SIZE,
+            TotalRecords: 0
+        };
+    });
+
+    return { CalendarType: query.view === 'calendar' ? 'Calendar' : 'List', Filters, ...tables };
+};
+
+const queryFromState = state => {
+    var params = { view: state.CalendarType === 'Calendar' ? 'calendar' : '' };
+    FILTER_PARAMS.forEach(({ param, key, id }) => { params[param] = state.Filters[key].map(option => option[id]); });
+    TABLE_PARAMS.forEach(({ key, page, size }) => {
+        params[page] = state[key].PageNo + 1;
+        params[size] = state[key].PageSize;
+    });
+    return params;
+};
+
+const QUERY_DEFAULTS = TABLE_PARAMS.reduce((defaults, { page, size }) => ({ ...defaults, [page]: 1, [size]: DEFAULT_PAGE_SIZE }), {});
+
+const PopupVideos_Init = { Loaded: false, MatchId: 0, NoVideo: false, Videos: [] };
+
 class Matches extends React.Component {
     state = {
-        CalendarType: 'List', // always open in list view; the calendar is one click away
+        CalendarType: 'List', // opens in list view unless the address says calendar; the calendar is one click away
         TeamLevel: getSavedTeamLevel(),
         CalendarMatches: {
             Matches: [],
@@ -161,6 +219,9 @@ class Matches extends React.Component {
 
         ShowEditPopup: false,
         ShowEditPopup_Data: {},
+
+        // Video links of the match open in the edit popup (loaded when it opens)
+        PopupVideos: { ...PopupVideos_Init },
 
         
         AutocompleteData_Competitions: {
@@ -217,11 +278,85 @@ class Matches extends React.Component {
             Loading: false
         },
 
-        Filters: { ...FILTERS_INIT }
+        Filters: { ...FILTERS_INIT },
+
+        ...stateFromQuery()
     }
     
     componentDidMount() {
+        this.scrollMemory = scrollMemory();
         this.onLoadAllMatches({});
+        this.onLoadFilterNames();
+    }
+
+    componentDidUpdate(prevProps, prevState) {
+        var { CalendarType, Filters, FutureMatches, PastMatches, PostponedMatches } = this.state;
+        var changed = CalendarType !== prevState.CalendarType || Filters !== prevState.Filters
+            || TABLE_PARAMS.some(({ key }) => this.state[key].PageNo !== prevState[key].PageNo || this.state[key].PageSize !== prevState[key].PageSize);
+
+        if (changed) writeQuery(queryFromState(this.state), QUERY_DEFAULTS);
+
+        // Once the lists have loaded, go back to where the page was scrolled (only when returning with Back)
+        var loaded = CalendarType === 'Calendar' || [ FutureMatches, PastMatches, PostponedMatches ].every(table => table.Loading === false);
+        if (loaded) this.scrollMemory.restore();
+    }
+
+    componentWillUnmount() {
+        this.scrollMemory.stop();
+        this.PopupVideos_MatchId = 0;
+    }
+
+    // Filters from the address bar only have ids; fetch the option lists to show their names
+    onLoadFilterNames = () => {
+        var loaders = {
+            Competitions: () => this.props.GetCompetitions({ GetAll: true }).then(({ Competitions }) => ({ options: Competitions, list: 'AutocompleteData_Competitions', listKey: 'Competitions' })),
+            Events: () => this.props.GetEvents({ GetAll: true }).then(({ Events }) => ({ options: Events, list: 'AutocompleteData_Events', listKey: 'Events' })),
+            Seasons: () => this.props.GetSeasons({ GetAll: true }).then(({ Seasons }) => ({ options: Seasons, list: 'AutocompleteData_Seasons', listKey: 'Seasons' })),
+            TeamsOpponents: () => this.props.GetTeams({ GetAll: true }).then(({ Teams }) => ({ options: Teams, list: 'AutocompleteData_TeamsOpponents', listKey: 'Teams' })),
+            Teams: () => this.props.GetTeams({ GetAll: true, MyClub: 1 }).then(({ Teams }) => ({ options: Teams, list: 'AutocompleteData_MyTeams', listKey: 'Teams' }))
+        };
+
+        FILTER_PARAMS.forEach(({ key, id }) => {
+            if (!this.state.Filters[key].length) return;
+
+            loaders[key]().then(({ options = [], list, listKey }) => {
+                if (!options.length) return;
+                // Keep whatever was picked meanwhile; only swap placeholders for the real options
+                var Filters = { ...this.state.Filters };
+                Filters[key] = Filters[key].map(selected => options.find(option => option[id] === selected[id]) || selected);
+                this.setState({ Filters, [list]: { ...this.state[list], [listKey]: [ ...options ] } });
+            });
+        });
+    }
+
+    // Video links for the match open in the popup. A refresh keeps showing the current links until the new ones arrive.
+    onLoadPopupVideos = MatchId => {
+        this.PopupVideos_MatchId = MatchId;
+        if (this.state.PopupVideos.MatchId !== MatchId) this.setState({ PopupVideos: { ...PopupVideos_Init, MatchId } });
+
+        // A failed refresh keeps the links already shown; only a failed first load says so
+        var onFailed = () => this.setState({ PopupVideos: { ...this.state.PopupVideos, Failed: !this.state.PopupVideos.Loaded } });
+
+        this.props.GetMatchDetails({ MatchId }).then(({ MatchDetails, MatchVideos }) => {
+            if (this.PopupVideos_MatchId !== MatchId) return; // popup closed or moved to another match meanwhile
+            if (!MatchDetails) return onFailed();
+            this.setState({ PopupVideos: { Loaded: true, MatchId, NoVideo: !!MatchDetails.novideo, Videos: MatchVideos || [] } });
+        }).catch(() => { if (this.PopupVideos_MatchId === MatchId) onFailed(); });
+    }
+
+    onChangePopupVideos = () => {
+        this.onLoadPopupVideos(this.state.PopupVideos.MatchId);
+        this.onLoadAllMatches(); // the lists show a video icon per match
+    }
+
+    onChangePopupNoVideo = NoVideo => {
+        var { MatchId, NoVideo: Previous } = this.state.PopupVideos;
+        this.setState({ PopupVideos: { ...this.state.PopupVideos, NoVideo } });
+
+        // Put the box back if the save fails (the request shows its own error)
+        setMatchesNoVideo({ MatchIds: [ MatchId ], NoVideo }).catch(() => {
+            if (this.state.PopupVideos.MatchId === MatchId) this.setState({ PopupVideos: { ...this.state.PopupVideos, NoVideo: Previous } });
+        });
     }
 
     onChangeDates_Calendar = ({ end, start }) => {
@@ -709,7 +844,43 @@ class Matches extends React.Component {
             else ShowEditPopup_Data = { ...ShowEditPopup_Data_Init, ...ShowEditPopup_Data };
         }
 
+        var MatchId = ShowEditPopup ? +ShowEditPopup_Data.matchid || 0 : 0;
+        if (MatchId && MatchId !== this.state.PopupVideos.MatchId) this.onLoadPopupVideos(MatchId);
+        else if (!MatchId) {
+            this.PopupVideos_MatchId = 0;
+            if (this.state.PopupVideos.MatchId) this.setState({ PopupVideos: { ...PopupVideos_Init } });
+        }
+
         this.setState({ ShowEditPopup, ShowEditPopup_Data });
+    }
+
+    renderPopupVideos = () => {
+        var { Failed, Loaded, MatchId, NoVideo, Videos } = this.state.PopupVideos;
+        if (!MatchId) return null;
+
+        if (Failed) return <Typography variant="body2" color="text.secondary">Couldn't load the video links. Open the match page to manage them.</Typography>;
+
+        if (!Loaded) {
+            return (
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, py: 1 }}>
+                    <CircularProgress size={20} />
+                    <Typography variant="body2" color="text.secondary">Loading video links…</Typography>
+                </Box>
+            );
+        }
+
+        return (
+            <MatchVideos
+                compact
+                MatchId={MatchId}
+                Videos={Videos}
+                NoVideo={NoVideo}
+                onChangeNoVideo={this.onChangePopupNoVideo}
+                onSave={this.props.InsertEditMatchVideo}
+                onDelete={this.props.DeleteMatchVideo}
+                onChanged={this.onChangePopupVideos}
+            />
+        );
     }
 
     renderAutocompleteList_Competitions = () => {
@@ -1284,6 +1455,14 @@ class Matches extends React.Component {
                             onChangePkOpponentScore={this.onChangePkOpponentScore}
                             opponentLabel={ShowEditPopup_Data.opponentname || 'Opponent'}
                         />
+
+                        {
+                            IsEditing &&
+                            <>
+                                <Box sx={{ height: 28 }} />
+                                {this.renderPopupVideos()}
+                            </>
+                        }
                     </DialogContent>
 
                     <DialogActions sx={{ flexWrap: 'wrap', gap: 1, px: 3, py: 1.5 }}>
@@ -1311,7 +1490,7 @@ class Matches extends React.Component {
                 rowCount={TotalRecords}
 
                 paginationModel={{ page: PageNo, pageSize: PageSize }}
-                pageSizeOptions={[ 10, 20 ]}
+                pageSizeOptions={PAGE_SIZE_OPTIONS}
                 onPaginationModelChange={({ page, pageSize }) => this.onLoadFutureMatches({ page, pageSize })}
 
                 onRowClick={({ row }) => this.onToggleShowEditPopup({ ShowEditPopup: true, ShowEditPopup_Data: row })}
@@ -1334,7 +1513,7 @@ class Matches extends React.Component {
                 rowCount={TotalRecords}
 
                 paginationModel={{ page: PageNo, pageSize: PageSize }}
-                pageSizeOptions={[ 10, 20 ]}
+                pageSizeOptions={PAGE_SIZE_OPTIONS}
                 onPaginationModelChange={({ page, pageSize }) => this.onLoadPastMatches({ page, pageSize })}
 
                 onRowClick={({ row }) => this.onToggleShowEditPopup({ ShowEditPopup: true, ShowEditPopup_Data: row })}
@@ -1357,7 +1536,7 @@ class Matches extends React.Component {
                 rowCount={TotalRecords}
 
                 paginationModel={{ page: PageNo, pageSize: PageSize }}
-                pageSizeOptions={[ 10, 20 ]}
+                pageSizeOptions={PAGE_SIZE_OPTIONS}
                 onPaginationModelChange={({ page, pageSize }) => this.onLoadPostponedMatches({ page, pageSize })}
 
                 onRowClick={({ row }) => this.onToggleShowEditPopup({ ShowEditPopup: true, ShowEditPopup_Data: row })}
@@ -1511,4 +1690,4 @@ const mapStateToProps = state => {
     }
 }
 
-export default connect(mapStateToProps, { DeleteMatch, GetCompetitions, GetEvents, GetLocations, GetMatches, GetMatchStatuses, GetMatchTypes, GetSeasons, GetTeams, InsertEditMatch })(Matches);
+export default connect(mapStateToProps, { DeleteMatch, DeleteMatchVideo, GetCompetitions, GetEvents, GetLocations, GetMatchDetails, GetMatches, GetMatchStatuses, GetMatchTypes, GetSeasons, GetTeams, InsertEditMatch, InsertEditMatchVideo })(Matches);

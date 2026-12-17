@@ -167,7 +167,7 @@ export default function DataHealth() {
                 const Row = check.isPlayer ? PlayerRow : MatchRow;
 
                 return (
-                    <Accordion key={check.key} disableGutters defaultExpanded={rows.length > 0 && !check.minor} disabled={rows.length === 0}>
+                    <Accordion key={check.key} disableGutters disabled={rows.length === 0}>
                         <AccordionSummary expandIcon={rows.length ? <ExpandMoreIcon /> : null}>
                             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, width: '100%' }}>
                                 {rows.length === 0

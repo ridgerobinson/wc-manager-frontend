@@ -2,6 +2,7 @@ import React from 'react';
 import { connect } from 'react-redux';
 import { DeletePlayer, GetPlayers, InsertEditPlayer } from '../../Services/Actions';
 import history from '../../history';
+import { readInt, readQuery, scrollMemory, writeQuery } from '../../Utils/listState';
 
 import { DataGrid } from '@mui/x-data-grid';
 import { withMinWidths } from '../../Utils/gridColumns';
@@ -46,6 +47,26 @@ const POSITIONS = [ 'GK', 'CB', 'FB', 'CM', 'FWD' ];
 const DEFAULT_SORT = [ { field: 'playername', sort: 'asc' } ];
 const MOST_MATCHES_SORT = [ { field: 'apps', sort: 'desc' } ];
 
+// Search, position, sort and page are kept in the address bar, so Back and refresh bring them back
+const DEFAULT_PAGE_SIZE = 100;
+const QUERY_DEFAULTS = { page: 1, size: DEFAULT_PAGE_SIZE, sort: `${DEFAULT_SORT[0].field}.${DEFAULT_SORT[0].sort}` };
+const SORTABLE = columns.filter(column => column.sortable !== false).map(column => column.field);
+
+const stateFromQuery = () => {
+    var query = readQuery();
+    var [ field, sort ] = (query.sort || '').split('.');
+    var PageSize = readInt(query.size, DEFAULT_PAGE_SIZE);
+
+    return {
+        // Data health links here with a player's name to search for
+        SearchName: query.search ?? history.location.state?.search ?? '',
+        PositionFilter: POSITIONS.includes(query.position) || query.position === 'None' ? query.position : '',
+        SortModel: SORTABLE.includes(field) && (sort === 'asc' || sort === 'desc') ? [ { field, sort } ] : DEFAULT_SORT,
+        PageNo: Math.max(readInt(query.page, 1) - 1, 0),
+        PageSize: PageSize > 0 && PageSize <= 100 ? PageSize : DEFAULT_PAGE_SIZE
+    };
+};
+
 const ShowEditPopup_Data_Init = { id: 0, playeremail: '', playername: '', playerphone: '', playerposition: '', delete_warning: false, matchingplayer_warning: false };
 
 class Players extends React.Component {
@@ -62,14 +83,26 @@ class Players extends React.Component {
         TotalRecords: 0,
 
         ShowEditPopup: false,
-        ShowEditPopup_Data: {}
+        ShowEditPopup_Data: {},
+
+        ...stateFromQuery()
     }
     
     componentDidMount() {
-        // Data health links here with a player's name to search for
-        const search = history.location.state?.search;
-        if (search) this.setState({ SearchName: search, SearchName_Previous: search }, () => this.onLoadPlayers({}));
-        else this.onLoadPlayers({});
+        this.scrollMemory = scrollMemory();
+        this.onLoadPlayers({});
+    }
+
+    componentDidUpdate(prevProps, prevState) {
+        var { PageNo, PageSize, PositionFilter, SearchName, SortModel } = this.state;
+        if (PageNo !== prevState.PageNo || PageSize !== prevState.PageSize || PositionFilter !== prevState.PositionFilter || SearchName !== prevState.SearchName || SortModel !== prevState.SortModel) {
+            var { field, sort } = SortModel[0] || DEFAULT_SORT[0];
+            writeQuery({ search: SearchName, position: PositionFilter, sort: `${field}.${sort}`, page: PageNo + 1, size: PageSize }, QUERY_DEFAULTS);
+        }
+    }
+
+    componentWillUnmount() {
+        this.scrollMemory.stop();
     }
 
     onAddSameNamePlayer = () => {
@@ -158,7 +191,8 @@ class Players extends React.Component {
             PageNo++;
 
             this.props.GetPlayers({ PageNo, PageSize, SearchName, Position, SortField, SortDirection }).then(({ Players, IsMoreResults, TotalRecords }) => {
-                this.setState({ Players, IsMoreResults, TotalRecords });
+                // Once the list has loaded, go back to where the page was scrolled (only when returning with Back)
+                this.setState({ Players, IsMoreResults, TotalRecords }, () => this.scrollMemory.restore());
             });
         });
     }

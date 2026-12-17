@@ -125,7 +125,8 @@ function AddTile({ onClick }) {
 const EMPTY = { MatchVideoId: 0, Url: '', Label: '', delete_warning: false };
 
 // Video links for one match. A match can have several (halves, full game + highlights) from any site.
-export default function MatchVideos({ MatchId, Videos, NoVideo, onChangeNoVideo, onSave, onDelete, onChanged }) {
+// compact: smaller heading and tiles, for use inside another window (the edit match popup)
+export default function MatchVideos({ MatchId, Videos, NoVideo, onChangeNoVideo, onSave, onDelete, onChanged, compact = false }) {
     const [ editing, setEditing ] = useState(null);
     const [ saving, setSaving ] = useState(false);
     const [ showAll, setShowAll ] = useState(false);
@@ -140,7 +141,7 @@ export default function MatchVideos({ MatchId, Videos, NoVideo, onChangeNoVideo,
     };
 
     const titles = videoTitles(Videos);
-    const dense = Videos.length >= DENSE_FROM;
+    const dense = compact || Videos.length >= DENSE_FROM;
     const collapsible = Videos.length >= COLLAPSE_FROM;
     const shown = collapsible && !showAll ? Videos.slice(0, COLLAPSED_COUNT) : Videos;
     const close = () => { if (!saving) setEditing(null); };
@@ -154,6 +155,8 @@ export default function MatchVideos({ MatchId, Videos, NoVideo, onChangeNoVideo,
 
     const onSubmit = event => {
         event.preventDefault();
+        // The dialog is portalled, but React still bubbles submit to any form around this section (the edit match popup)
+        event.stopPropagation();
         const { MatchVideoId, Url, Label } = editing;
         run(() => onSave({ MatchId: +MatchId, MatchVideoId, Url, Label }));
     };
@@ -225,7 +228,7 @@ export default function MatchVideos({ MatchId, Videos, NoVideo, onChangeNoVideo,
     return (
         <>
             <Box ref={headerRef} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1, mb: 2 }}>
-                <Typography variant="h5" sx={{ mb: 0 }}>
+                <Typography variant={compact ? 'h6' : 'h5'} sx={{ mb: 0 }}>
                     Video ({Videos.length})
                 </Typography>
 
