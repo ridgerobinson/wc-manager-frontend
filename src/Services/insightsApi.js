@@ -16,6 +16,7 @@ export const getPlayerImpact = async filters => (await post('insights/playerImpa
 export const getSeasonTrend = async filters => (await post('insights/seasonTrend', filters)).SeasonTrend;
 export const getMilestones = async () => (await post('insights/milestones')).Milestones;
 export const getDataHealth = async () => (await post('insights/dataHealth')).DataHealth;
+export const setMatchesNoVideo = async ({ MatchIds, NoVideo }) => (await post('matches/setNoVideo', { MatchIds, NoVideo })).Updated;
 export const getRecapLink = async ({ SeasonId, TeamLevel }) => (await post('insights/recapLink', { SeasonId, TeamLevel })).Token;
 
 // Public: no token, and no redirect to the login page on failure

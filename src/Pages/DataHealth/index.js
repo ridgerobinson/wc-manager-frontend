@@ -5,6 +5,9 @@ import AccordionDetails from '@mui/material/AccordionDetails';
 import AccordionSummary from '@mui/material/AccordionSummary';
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
+import Button from '@mui/material/Button';
+import Checkbox from '@mui/material/Checkbox';
+import FormControlLabel from '@mui/material/FormControlLabel';
 import Chip from '@mui/material/Chip';
 import CircularProgress from '@mui/material/CircularProgress';
 import Link from '@mui/material/Link';
@@ -18,7 +21,7 @@ import utc from 'dayjs/plugin/utc';
 import timezone from 'dayjs/plugin/timezone';
 
 import history from '../../history';
-import { getDataHealth } from '../../Services/insightsApi';
+import { getDataHealth, setMatchesNoVideo } from '../../Services/insightsApi';
 
 dayjs.extend(utc);
 dayjs.extend(timezone);
@@ -52,16 +55,21 @@ const CHECKS = [
         why: 'Only matters if you pick one every game.', minor: true
     },
     {
+        key: 'MissingVideo', title: 'Matches without video', canMarkNoVideo: true,
+        why: 'Played matches with no video link. Add the link on the match page, or tick the matches that weren\'t filmed and mark them as no video recorded so they stop showing here.', minor: true
+    },
+    {
         key: 'MissingPosition', title: 'Players without a position', isPlayer: true,
         why: 'Set it in the player\'s edit window on the Players page. Most matches played first.', minor: true,
         detail: row => `${row.apps} app${row.apps === 1 ? '' : 's'} · ${row.available} avail · last ${formatDate(row.lastmatch)}`
     }
 ];
 
-function MatchRow({ row, detail }) {
+function MatchRow({ row, detail, selectable, selected, onToggle }) {
     return (
-        <Box sx={{ display: 'flex', justifyContent: 'space-between', gap: 2, py: 1, borderBottom: 1, borderColor: 'divider', flexWrap: 'wrap' }}>
-            <Box sx={{ minWidth: 0 }}>
+        <Box sx={{ display: 'flex', justifyContent: 'space-between', gap: 2, py: 1, borderBottom: 1, borderColor: 'divider', flexWrap: 'wrap', alignItems: 'center' }}>
+            {selectable && <Checkbox size="small" checked={selected} onChange={onToggle} inputProps={{ 'aria-label': `Select ${row.opponentname} on ${formatDate(row.matchdate)}` }} sx={{ p: 0.5, mr: -1 }} />}
+            <Box sx={{ minWidth: 0, flex: 1 }}>
                 <Link component="button" type="button" variant="body2" onClick={() => history.push(`/matches/${row.matchid}`)} sx={{ textAlign: 'left' }}>
                     {formatDate(row.matchdate)} vs {row.opponentname}{row.teamscore !== null && row.teamscore !== undefined ? ` (${row.teamscore} - ${row.opponentscore})` : ''}
                 </Link>
@@ -78,6 +86,58 @@ function PlayerRow({ row, detail }) {
             <Link component="button" type="button" variant="body2" onClick={() => history.push('/players', { search: row.playername })}>{row.playername}</Link>
             {detail && <Typography variant="body2" color="text.secondary">{detail(row)}</Typography>}
         </Box>
+    );
+}
+
+// Missing video: tick matches that weren't filmed and mark them all at once (most old matches weren't)
+function NoVideoList({ rows, onMarked }) {
+    const [ selected, setSelected ] = React.useState(() => new Set());
+    const [ saving, setSaving ] = React.useState(false);
+
+    const allSelected = rows.length > 0 && selected.size === rows.length;
+    const toggle = id => setSelected(previous => {
+        const next = new Set(previous);
+        next.has(id) ? next.delete(id) : next.add(id);
+        return next;
+    });
+
+    const markSelected = async () => {
+        setSaving(true);
+        try {
+            const MatchIds = [ ...selected ];
+            await setMatchesNoVideo({ MatchIds, NoVideo: true });
+            setSelected(new Set());
+            onMarked(MatchIds);
+        } catch {
+            // The request's own error toast explains what went wrong
+        } finally {
+            setSaving(false);
+        }
+    };
+
+    return (
+        <>
+            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1, flexWrap: 'wrap', py: 1, borderBottom: 1, borderColor: 'divider', position: 'sticky', top: { xs: 56, sm: 64 }, bgcolor: 'background.paper', zIndex: 1 }}>
+                <FormControlLabel
+                    sx={{ ml: -0.25 }}
+                    control={
+                        <Checkbox
+                            size="small"
+                            checked={allSelected}
+                            indeterminate={selected.size > 0 && !allSelected}
+                            onChange={() => setSelected(allSelected ? new Set() : new Set(rows.map(row => row.matchid)))}
+                            sx={{ p: 0.5 }}
+                        />
+                    }
+                    label={<Typography variant="body2">{selected.size ? `${selected.size} selected` : 'Select all'}</Typography>}
+                />
+                <Button size="small" variant="contained" disabled={!selected.size || saving} onClick={markSelected}>
+                    {saving ? 'Saving…' : `Mark ${selected.size || ''} as no video recorded`.replace('  ', ' ')}
+                </Button>
+            </Box>
+
+            {rows.map(row => <MatchRow key={row.matchid} row={row} selectable selected={selected.has(row.matchid)} onToggle={() => toggle(row.matchid)} />)}
+        </>
     );
 }
 
@@ -118,7 +178,9 @@ export default function DataHealth() {
                         </AccordionSummary>
                         <AccordionDetails>
                             <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>{check.why}</Typography>
-                            {rows.map(row => <Row key={row.matchid || row.playerid} row={row} detail={check.detail} />)}
+                            {check.canMarkNoVideo
+                                ? <NoVideoList rows={rows} onMarked={ids => setState(previous => ({ ...previous, data: { ...previous.data, [check.key]: rows.filter(row => !ids.includes(row.matchid)) } }))} />
+                                : rows.map(row => <Row key={row.matchid || row.playerid} row={row} detail={check.detail} />)}
                         </AccordionDetails>
                     </Accordion>
                 );

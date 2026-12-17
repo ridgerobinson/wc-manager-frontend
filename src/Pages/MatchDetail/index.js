@@ -1,5 +1,6 @@
 import React from 'react';
 import { formatMatchResult, shootoutToSave } from '../../Utils/matchResult';
+import { setMatchesNoVideo } from '../../Services/insightsApi';
 import { connect } from 'react-redux';
 import { useParams } from 'react-router-dom';
 import history from '../../history';
@@ -413,10 +414,20 @@ class MatchDetail extends React.Component {
         });
     }
 
-    // Refreshes only the video list, so the page doesn't flash its loading spinner
+    // Refreshes only the video list (and the no-video flag a new link clears), so the page doesn't flash its loading spinner
     onReloadMatchVideos = () => {
-        this.props.GetMatchDetails({ MatchId: +this.props.MatchId }).then(({ MatchVideos }) => {
-            if (MatchVideos) this.setState({ MatchVideos });
+        this.props.GetMatchDetails({ MatchId: +this.props.MatchId }).then(({ MatchDetails, MatchVideos }) => {
+            if (MatchVideos) this.setState({ MatchVideos, MatchDetails: { ...this.state.MatchDetails, novideo: MatchDetails.novideo } });
+        });
+    }
+
+    onChangeNoVideo = NoVideo => {
+        var Previous = this.state.MatchDetails.novideo;
+        this.setState({ MatchDetails: { ...this.state.MatchDetails, novideo: NoVideo } });
+
+        // Put the box back if the save fails (the request shows its own error)
+        setMatchesNoVideo({ MatchIds: [ +this.props.MatchId ], NoVideo }).catch(() => {
+            this.setState({ MatchDetails: { ...this.state.MatchDetails, novideo: Previous } });
         });
     }
 
@@ -1446,6 +1457,8 @@ class MatchDetail extends React.Component {
                 <MatchVideos
                     MatchId={this.props.MatchId}
                     Videos={this.state.MatchVideos}
+                    NoVideo={!!this.state.MatchDetails.novideo}
+                    onChangeNoVideo={this.onChangeNoVideo}
                     onSave={this.props.InsertEditMatchVideo}
                     onDelete={this.props.DeleteMatchVideo}
                     onChanged={this.onReloadMatchVideos}

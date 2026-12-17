@@ -2,6 +2,8 @@ import React, { useRef, useState } from 'react';
 
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
+import Checkbox from '@mui/material/Checkbox';
+import FormControlLabel from '@mui/material/FormControlLabel';
 import ButtonBase from '@mui/material/ButtonBase';
 import CardActionArea from '@mui/material/CardActionArea';
 import DialogActions from '@mui/material/DialogActions';
@@ -123,7 +125,7 @@ function AddTile({ onClick }) {
 const EMPTY = { MatchVideoId: 0, Url: '', Label: '', delete_warning: false };
 
 // Video links for one match. A match can have several (halves, full game + highlights) from any site.
-export default function MatchVideos({ MatchId, Videos, onSave, onDelete, onChanged }) {
+export default function MatchVideos({ MatchId, Videos, NoVideo, onChangeNoVideo, onSave, onDelete, onChanged }) {
     const [ editing, setEditing ] = useState(null);
     const [ saving, setSaving ] = useState(false);
     const [ showAll, setShowAll ] = useState(false);
@@ -232,7 +234,20 @@ export default function MatchVideos({ MatchId, Videos, onSave, onDelete, onChang
 
             {
                 Videos.length === 0
-                ? <Box sx={{ display: 'grid' }}><AddTile onClick={() => setEditing({ ...EMPTY })} /></Box>
+                ? (
+                    <>
+                        {!NoVideo && <Box sx={{ display: 'grid' }}><AddTile onClick={() => setEditing({ ...EMPTY })} /></Box>}
+
+                        {/* Stops Data health listing this match under missing video; adding a link clears it */}
+                        <FormControlLabel
+                            sx={{ mt: NoVideo ? 0 : 1 }}
+                            control={<Checkbox checked={!!NoVideo} onChange={event => onChangeNoVideo(event.target.checked)} />}
+                            label="No video was recorded for this match"
+                        />
+
+                        {NoVideo && <Box><Button size="small" startIcon={<AddIcon />} onClick={() => setEditing({ ...EMPTY })}>Add a link anyway</Button></Box>}
+                    </>
+                )
                 : (
                     <Box sx={tileGrid(dense)}>
                         {shown.map(video => {
