@@ -38,11 +38,41 @@ import Typography from '@mui/material/Typography';
 import AddIcon from '@mui/icons-material/LibraryAdd';
 import CalendarMonthIcon from '@mui/icons-material/CalendarMonth';
 import ListIcon from '@mui/icons-material/List';
+import VideocamIcon from '@mui/icons-material/Videocam';
+import Badge from '@mui/material/Badge';
+import IconButton from '@mui/material/IconButton';
+import Tooltip from '@mui/material/Tooltip';
 
 dayjs.extend(utc);
 dayjs.extend(timezone);
 
 const TIMEZONE = 'America/New_York';
+
+// Video icon: with one link it opens the video; with several it opens the match page, where they're all shown
+function VideoCell({ row }) {
+    const count = +row.videocount || 0;
+    if (!count) return null;
+
+    const single = count === 1;
+    const stop = event => event.stopPropagation(); // the row click opens the edit window
+
+    return (
+        <Tooltip title={single ? 'Watch video' : `${count} videos`}>
+            <IconButton
+                size="small"
+                color="primary"
+                aria-label={single ? 'Watch video (opens in a new tab)' : `See ${count} videos`}
+                {...(single
+                    ? { component: 'a', href: row.firstvideourl, target: '_blank', rel: 'noopener noreferrer', onClick: stop }
+                    : { onClick: event => { stop(event); history.push(`/matches/${row.matchid}`); } })}
+            >
+                <Badge badgeContent={single ? 0 : count} color="primary" max={99} sx={{ '& .MuiBadge-badge': { fontSize: 10, height: 16, minWidth: 16, px: 0.5 } }}>
+                    <VideocamIcon fontSize="small" />
+                </Badge>
+            </IconButton>
+        </Tooltip>
+    );
+}
 
 const pastMatchesColumns = withMinWidths([
     // { field: 'matchid', headerName: 'Id', width: 70 },
@@ -66,7 +96,8 @@ const pastMatchesColumns = withMinWidths([
         //     if (!value) return 0;
         // }
     },
-    { field: 'hasstats', headerName: 'Stats' }
+    { field: 'hasstats', headerName: 'Stats' },
+    { field: 'videocount', headerName: 'Video', width: 80, minWidth: 80, sortable: false, align: 'center', headerAlign: 'center', renderCell: ({ row }) => <VideoCell row={row} /> }
 ]);
 
 const futureMatchesColumns = withMinWidths([
