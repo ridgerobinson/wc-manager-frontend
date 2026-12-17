@@ -341,10 +341,10 @@ export const GetMatchEventTypes = () => async dispatch => {
     return {};
 }
 
-export const GetMatches = ({ CompetitionIds, DateRange, EndDate, EventIds, GetAll, OpponentIds, SeasonIds, StartDate, TeamIds, TeamLevel, PageNo, PageSize }) => async dispatch => {
+export const GetMatches = ({ CompetitionIds, DateRange, EndDate, EventIds, GetAll, OpponentIds, Search, SeasonIds, StartDate, TeamIds, TeamLevel, VideoStatus, PageNo, PageSize }) => async dispatch => {
     dispatch({ type: TRYING_GET_DATA });
   
-    var data = { CompetitionIds, DateRange, EndDate, EventIds, GetAll, OpponentIds, SeasonIds, StartDate, TeamIds, TeamLevel, PageNo, PageSize };
+    var data = { CompetitionIds, DateRange, EndDate, EventIds, GetAll, OpponentIds, Search, SeasonIds, StartDate, TeamIds, TeamLevel, VideoStatus, PageNo, PageSize };
   
     const response = await axiosInstance.post(`${BASE_API}matches/matches`, { ...data });
   

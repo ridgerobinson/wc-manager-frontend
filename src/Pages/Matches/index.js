@@ -33,6 +33,8 @@ import FormControlLabel from '@mui/material/FormControlLabel';
 import Grid from '@mui/material/Grid';
 import Link from '@mui/material/Link';
 import Paper from '@mui/material/Paper';
+import InputAdornment from '@mui/material/InputAdornment';
+import MenuItem from '@mui/material/MenuItem';
 import TextField from '@mui/material/TextField';
 import ToggleButton from '@mui/material/ToggleButton';
 import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
@@ -41,7 +43,11 @@ import Typography from '@mui/material/Typography';
 import AddIcon from '@mui/icons-material/LibraryAdd';
 import CalendarMonthIcon from '@mui/icons-material/CalendarMonth';
 import ListIcon from '@mui/icons-material/List';
+import SearchIcon from '@mui/icons-material/Search';
 import VideocamIcon from '@mui/icons-material/Videocam';
+import VideocamOffIcon from '@mui/icons-material/VideocamOff';
+import VideocamOutlinedIcon from '@mui/icons-material/VideocamOutlined';
+import HourglassTopIcon from '@mui/icons-material/HourglassTop';
 import Badge from '@mui/material/Badge';
 import IconButton from '@mui/material/IconButton';
 import Tooltip from '@mui/material/Tooltip';
@@ -51,10 +57,34 @@ dayjs.extend(timezone);
 
 const TIMEZONE = 'America/New_York';
 
-// Video icon: with one link it opens the video; with several it opens the match page, where they're all shown
+const COMPLETED_STATUS_ID = 2; // only played matches can be missing a video (same rule as Data health)
+
+// Video icon: with one link it opens the video; with several it opens the match page, where they're all shown.
+// With no link: a grey crossed-out camera if it was marked as not filmed (any status, e.g. a forfeit), or a
+// camera with an hourglass on a played match, meaning a video is still to be added (clicking the row opens
+// the popup, where one can be added).
 function VideoCell({ row }) {
     const count = +row.videocount || 0;
-    if (!count) return null;
+    if (!count) {
+        if (row.novideo) {
+            return (
+                <Tooltip title="No video recorded">
+                    <VideocamOffIcon fontSize="small" aria-label="No video recorded" sx={{ color: 'text.disabled', verticalAlign: 'middle' }} />
+                </Tooltip>
+            );
+        }
+
+        if (+row.matchstatusid !== COMPLETED_STATUS_ID) return null;
+
+        return (
+            <Tooltip title="Video still to be added">
+                <Box component="span" role="img" aria-label="Video still to be added" sx={{ position: 'relative', display: 'inline-flex', verticalAlign: 'middle' }}>
+                    <VideocamOutlinedIcon fontSize="small" sx={{ color: 'text.secondary' }} />
+                    <HourglassTopIcon sx={{ position: 'absolute', right: -6, bottom: -4, fontSize: 13, color: 'warning.main', bgcolor: 'background.paper', borderRadius: '50%' }} />
+                </Box>
+            </Tooltip>
+        );
+    }
 
     const single = count === 1;
     const stop = event => event.stopPropagation(); // the row click opens the edit window
@@ -130,7 +160,15 @@ const postponedMatchesColumns = withMinWidths([
 ]);
 
 const ShowEditPopup_Data_Init = { matchid: 0, eventid: 0, eventname: '', gamenotes: '', matchdate: dayjs(), opponentid: 0, opponentname: '', homeawayid: 0, homeawayname: '', locationid: 0, locationname: '', matchtypeid: 0, matchtypename: '', matchstatusid: 0, matchstatusname: '', teamscore: '', opponentscore: '', pkteamscore: '', pkopponentscore: '', trackstarts: 0, delete_warning: false, last_added_match_id: 0 };
-const FILTERS_INIT = { Competitions: [], EndDate: dayjs().endOf('month').endOf('week').tz(TIMEZONE).format('YYYY-MM-DD'), Events: [], Seasons: [], StartDate: dayjs().startOf('month').startOf('week').tz(TIMEZONE).format('YYYY-MM-DD'), TeamsOpponents: [], Teams: [] };
+const FILTERS_INIT = { Competitions: [], EndDate: dayjs().endOf('month').endOf('week').tz(TIMEZONE).format('YYYY-MM-DD'), Events: [], Search: '', Seasons: [], StartDate: dayjs().startOf('month').startOf('week').tz(TIMEZONE).format('YYYY-MM-DD'), TeamsOpponents: [], Teams: [], VideoStatus: '' };
+
+// Video filter (the server knows the same keys); labels match the video column's icons
+const VIDEO_STATUS_OPTIONS = [
+    { value: 'HasVideo', label: 'Has video' },
+    { value: 'Missing', label: 'Video still to be added' },
+    { value: 'NotRecorded', label: 'No video recorded' }
+];
+const SEARCH_DELAY_MS = 350; // wait for a pause in typing before searching
 
 // Filters, paging and view are kept in the address bar (ids only), so Back and refresh bring them back.
 // Each filter: query key, Filters key, the id and name fields of its options.
@@ -157,6 +195,8 @@ const stateFromQuery = () => {
     FILTER_PARAMS.forEach(({ param, key, id, name }) => {
         Filters[key] = readIds(query[param]).map(value => ({ [id]: value, [name]: '…' }));
     });
+    Filters.Search = (query.q || '').trim();
+    Filters.VideoStatus = VIDEO_STATUS_OPTIONS.some(({ value }) => value === query.video) ? query.video : '';
 
     var tables = {};
     TABLE_PARAMS.forEach(({ key, page, size }) => {
@@ -170,12 +210,14 @@ const stateFromQuery = () => {
         };
     });
 
-    return { CalendarType: query.view === 'calendar' ? 'Calendar' : 'List', Filters, ...tables };
+    return { CalendarType: query.view === 'calendar' ? 'Calendar' : 'List', Filters, SearchText: Filters.Search, ...tables };
 };
 
 const queryFromState = state => {
     var params = { view: state.CalendarType === 'Calendar' ? 'calendar' : '' };
     FILTER_PARAMS.forEach(({ param, key, id }) => { params[param] = state.Filters[key].map(option => option[id]); });
+    params.q = state.Filters.Search;
+    params.video = state.Filters.VideoStatus;
     TABLE_PARAMS.forEach(({ key, page, size }) => {
         params[page] = state[key].PageNo + 1;
         params[size] = state[key].PageSize;
@@ -302,6 +344,7 @@ class Matches extends React.Component {
     }
 
     componentWillUnmount() {
+        clearTimeout(this.searchTimer);
         this.scrollMemory.stop();
         this.PopupVideos_MatchId = 0;
     }
@@ -354,7 +397,8 @@ class Matches extends React.Component {
         this.setState({ PopupVideos: { ...this.state.PopupVideos, NoVideo } });
 
         // Put the box back if the save fails (the request shows its own error)
-        setMatchesNoVideo({ MatchIds: [ MatchId ], NoVideo }).catch(() => {
+        // On success, reload the lists so the match's video icon changes
+        setMatchesNoVideo({ MatchIds: [ MatchId ], NoVideo }).then(() => this.onLoadAllMatches(), () => {
             if (this.state.PopupVideos.MatchId === MatchId) this.setState({ PopupVideos: { ...this.state.PopupVideos, NoVideo: Previous } });
         });
     }
@@ -378,6 +422,44 @@ class Matches extends React.Component {
         this.setState({ ShowEditPopup_Data });
     }
 
+    // Any filter change starts every table back on its first page, since the results are different
+    onChangeFilters = Filters => {
+        var firstPage = key => ({ ...this.state[key], PageNo: 0 });
+        this.setState({ Filters, FutureMatches: firstPage('FutureMatches'), PastMatches: firstPage('PastMatches'), PostponedMatches: firstPage('PostponedMatches') }, () => this.onLoadAllMatches());
+    }
+
+    onChangeFilters_VideoStatus = event => {
+        this.onChangeFilters({ ...this.state.Filters, VideoStatus: event.target.value });
+    }
+
+    // The box updates as you type; the search runs once typing pauses
+    onChangeSearchText = event => {
+        var SearchText = event.target.value;
+        this.setState({ SearchText });
+
+        clearTimeout(this.searchTimer);
+        this.searchTimer = setTimeout(() => {
+            var Search = SearchText.trim();
+            if (Search !== this.state.Filters.Search) this.onChangeFilters({ ...this.state.Filters, Search });
+        }, SEARCH_DELAY_MS);
+    }
+
+    // What every list request sends for the current filters
+    getFilterParams = () => {
+        var { Competitions, Events, Search, Seasons, Teams, TeamsOpponents, VideoStatus } = this.state.Filters;
+
+        return {
+            CompetitionIds: Competitions.map(({ competitionid }) => competitionid),
+            EventIds: Events.map(({ eventid }) => eventid),
+            OpponentIds: TeamsOpponents.map(({ teamid }) => teamid),
+            Search,
+            SeasonIds: Seasons.map(({ seasonid }) => seasonid),
+            TeamIds: Teams.map(({ teamid }) => teamid),
+            TeamLevel: this.state.TeamLevel,
+            VideoStatus
+        };
+    }
+
     onChangeFilters_Competitions = Competitions => {
         var Filters = { ...this.state.Filters };
         Filters.Competitions = [ ...Competitions.sort((a, b) => {
@@ -386,7 +468,7 @@ class Matches extends React.Component {
             return 0;
         }) ];
 
-        this.setState({ Filters }, () => this.onLoadAllMatches());
+        this.onChangeFilters(Filters);
     }
 
     onChangeFilters_Events = Events => {
@@ -397,7 +479,7 @@ class Matches extends React.Component {
             return 0;
         }) ];
 
-        this.setState({ Filters }, () => this.onLoadAllMatches());
+        this.onChangeFilters(Filters);
     }
 
     onChangeFilters_MyTeams = Teams => {
@@ -408,7 +490,7 @@ class Matches extends React.Component {
             return 0;
         }) ];
 
-        this.setState({ Filters }, () => this.onLoadAllMatches());
+        this.onChangeFilters(Filters);
     }
 
     onChangeFilters_Seasons = Seasons => {
@@ -419,7 +501,7 @@ class Matches extends React.Component {
             return 0;
         }) ];
 
-        this.setState({ Filters }, () => this.onLoadAllMatches());
+        this.onChangeFilters(Filters);
     }
 
     onChangeFilters_TeamsOpponents = TeamsOpponents => {
@@ -430,7 +512,7 @@ class Matches extends React.Component {
             return 0;
         }) ];
 
-        this.setState({ Filters }, () => this.onLoadAllMatches());
+        this.onChangeFilters(Filters);
     }
 
     onChangeGameNotes = event => {
@@ -552,14 +634,9 @@ class Matches extends React.Component {
     }
 
     onLoadCalendarMatches = () => {
-        var { Competitions, EndDate, Events, Seasons, StartDate, Teams } = this.state.Filters;
+        var { EndDate, StartDate } = this.state.Filters;
 
-        var CompetitionIds = Competitions.map(({ competitionid }) => competitionid);
-        var EventIds = Events.map(({ eventid }) => eventid);
-        var SeasonIds = Seasons.map(({ seasonid }) => seasonid);
-        var TeamIds = Teams.map(({ teamid }) => teamid);
-
-        this.props.GetMatches({ CompetitionIds, EndDate, EventIds, GetAll: 1, SeasonIds, StartDate, TeamIds, TeamLevel: this.state.TeamLevel }).then(({ Matches, TotalRecords }) => {
+        this.props.GetMatches({ ...this.getFilterParams(), EndDate, GetAll: 1, StartDate }).then(({ Matches, TotalRecords }) => {
             Matches = Matches.map(({ matchdate, matchend, ...rest }) => ({ ...rest, matchdate: new Date(matchdate), matchend: new Date(matchend) }));
 
             var CalendarMatches = { ...this.state.CalendarMatches, Matches, TotalRecords };
@@ -577,17 +654,9 @@ class Matches extends React.Component {
         // if (Increment) PageNo++;
 
         this.setState({ FutureMatches }, () => {
-            var { Competitions, Events, Seasons, Teams, TeamsOpponents } = this.state.Filters;
-
-            var CompetitionIds = Competitions.map(({ competitionid }) => competitionid);
-            var EventIds = Events.map(({ eventid }) => eventid);
-            var SeasonIds = Seasons.map(({ seasonid }) => seasonid);
-            var TeamIds = Teams.map(({ teamid }) => teamid);
-            var OpponentIds = TeamsOpponents.map(({ teamid }) => teamid);
-
             PageNo++;
 
-            this.props.GetMatches({ CompetitionIds, DateRange: 'Future', EventIds, SeasonIds, OpponentIds, PageNo, PageSize, TeamIds, TeamLevel: this.state.TeamLevel }).then(({ Matches, IsMoreResults, TotalRecords }) => {
+            this.props.GetMatches({ ...this.getFilterParams(), DateRange: 'Future', PageNo, PageSize }).then(({ Matches, IsMoreResults, TotalRecords }) => {
                 FutureMatches = { ...this.state.FutureMatches, Matches, IsMoreResults, TotalRecords, Loading: false };
                 this.setState({ FutureMatches });
             }).catch(() => this.setState({ FutureMatches: { ...this.state.FutureMatches, Loading: false } }));
@@ -604,17 +673,9 @@ class Matches extends React.Component {
         // if (Increment) PageNo++;
 
         this.setState({ PastMatches }, () => {
-            var { Competitions, Events, Seasons, Teams, TeamsOpponents } = this.state.Filters;
-
-            var CompetitionIds = Competitions.map(({ competitionid }) => competitionid);
-            var EventIds = Events.map(({ eventid }) => eventid);
-            var SeasonIds = Seasons.map(({ seasonid }) => seasonid);
-            var TeamIds = Teams.map(({ teamid }) => teamid);
-            var OpponentIds = TeamsOpponents.map(({ teamid }) => teamid);
-
             PageNo++;
 
-            this.props.GetMatches({ CompetitionIds, DateRange: 'Past', EventIds, SeasonIds, OpponentIds, PageNo, PageSize, TeamIds, TeamLevel: this.state.TeamLevel }).then(({ Matches, IsMoreResults, TotalRecords }) => {
+            this.props.GetMatches({ ...this.getFilterParams(), DateRange: 'Past', PageNo, PageSize }).then(({ Matches, IsMoreResults, TotalRecords }) => {
                 PastMatches = { ...this.state.PastMatches, Matches, IsMoreResults, TotalRecords, Loading: false };
                 this.setState({ PastMatches });
             }).catch(() => this.setState({ PastMatches: { ...this.state.PastMatches, Loading: false } }));
@@ -631,17 +692,9 @@ class Matches extends React.Component {
         // if (Increment) PageNo++;
 
         this.setState({ PostponedMatches }, () => {
-            var { Competitions, Events, Seasons, Teams, TeamsOpponents } = this.state.Filters;
-
-            var CompetitionIds = Competitions.map(({ competitionid }) => competitionid);
-            var EventIds = Events.map(({ eventid }) => eventid);
-            var SeasonIds = Seasons.map(({ seasonid }) => seasonid);
-            var TeamIds = Teams.map(({ teamid }) => teamid);
-            var OpponentIds = TeamsOpponents.map(({ teamid }) => teamid);
-
             PageNo++;
 
-            this.props.GetMatches({ CompetitionIds, DateRange: 'Postponed', EventIds, SeasonIds, OpponentIds, PageNo, PageSize, TeamIds, TeamLevel: this.state.TeamLevel }).then(({ Matches, IsMoreResults, TotalRecords }) => {
+            this.props.GetMatches({ ...this.getFilterParams(), DateRange: 'Postponed', PageNo, PageSize }).then(({ Matches, IsMoreResults, TotalRecords }) => {
                 PostponedMatches = { ...this.state.PostponedMatches, Matches, IsMoreResults, TotalRecords, Loading: false };
                 this.setState({ PostponedMatches });
             }).catch(() => this.setState({ PostponedMatches: { ...this.state.PostponedMatches, Loading: false } }));
@@ -1605,11 +1658,25 @@ class Matches extends React.Component {
 
     render() {
         var { Filters } = this.state;
-        var ActiveFilterCount = ['Competitions', 'Events', 'Seasons', 'Teams', 'TeamsOpponents'].reduce((total, key) => total + ((Filters[key] || []).length), 0);
+        var ActiveFilterCount = ['Competitions', 'Events', 'Seasons', 'Teams', 'TeamsOpponents'].reduce((total, key) => total + ((Filters[key] || []).length), 0) + (Filters.Search ? 1 : 0) + (Filters.VideoStatus ? 1 : 0);
 
         return (
             <>
                 <CollapsibleFilters activeCount={ActiveFilterCount}>
+                <Paper elevation={3} style={{ padding: 16 }}>
+                    <TextField
+                        fullWidth
+                        type="search"
+                        label="Search"
+                        placeholder="Competition, event, season, opponent or team"
+                        value={this.state.SearchText}
+                        onChange={this.onChangeSearchText}
+                        InputProps={{ startAdornment: <InputAdornment position="start"><SearchIcon /></InputAdornment> }}
+                    />
+                </Paper>
+
+                <Box sx={{ height: 20 }} />
+
                 <Grid container spacing={2}>
                     <Grid item xs={12} sm={6}>
                         <Paper elevation={3} style={{ padding: 16 }}>
@@ -1647,9 +1714,21 @@ class Matches extends React.Component {
                         </Paper>
                     </Grid>
                     <Grid item xs={12} sm={6}>
-                        {/* <Paper elevation={3} style={{ padding: 16 }}>
-                            {this.renderAutocompleteList_TeamsOpponents()}
-                        </Paper> */}
+                        <Paper elevation={3} style={{ padding: 16 }}>
+                            <TextField
+                                select
+                                fullWidth
+                                label="Video"
+                                value={Filters.VideoStatus}
+                                // Show "All matches" for the empty value instead of a blank box
+                                SelectProps={{ displayEmpty: true }}
+                                InputLabelProps={{ shrink: true }}
+                                onChange={this.onChangeFilters_VideoStatus}
+                            >
+                                <MenuItem value="">All matches</MenuItem>
+                                {VIDEO_STATUS_OPTIONS.map(({ value, label }) => <MenuItem key={value} value={value}>{label}</MenuItem>)}
+                            </TextField>
+                        </Paper>
                     </Grid>
                 </Grid>
                 </CollapsibleFilters>
