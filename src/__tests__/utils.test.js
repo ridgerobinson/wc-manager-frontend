@@ -2,6 +2,7 @@ import { describe, expect, it, beforeEach } from 'vitest';
 
 import { formSummary, playedMatches } from '../Utils/playerForm';
 import { withMinWidths } from '../Utils/gridColumns';
+import { videoProvider, videoThumbnail, videoTitles, youTubeId } from '../Utils/videoLink';
 import { getSavedTeamLevel, TEAM_LEVEL_STORAGE_KEY } from '../Components/TeamLevelToggle';
 
 const match = (date, goals, assists, extra = {}) => ({ matchdate: date, goals, assists, matchresult: 'WIN', trackstarts: 1, starter: 1, sub: 0, ...extra });
@@ -77,5 +78,42 @@ describe('shootoutToSave', () => {
         expect(shootoutToSave({ teamscore: '2', opponentscore: '2', pkteamscore: '4', pkopponentscore: '3' })).toEqual({ PkTeamScore: '4', PkOpponentScore: '3' });
         expect(shootoutToSave({ teamscore: '3', opponentscore: '2', pkteamscore: '4', pkopponentscore: '3' })).toEqual({ PkTeamScore: '', PkOpponentScore: '' });
         expect(shootoutToSave({ teamscore: '2', opponentscore: '2', pkteamscore: null, pkopponentscore: null })).toEqual({ PkTeamScore: '', PkOpponentScore: '' });
+    });
+});
+
+describe('video links', () => {
+    it('names known sites and falls back to the host for others', () => {
+        expect(videoProvider('https://app.veo.co/matches/abc/').name).toBe('Veo');
+        expect(videoProvider('https://www.hudl.com/video/3/1/abc').name).toBe('Hudl');
+        expect(videoProvider('https://youtu.be/abc').id).toBe('youtube');
+        expect(videoProvider('https://m.youtube.com/watch?v=abc').id).toBe('youtube');
+        expect(videoProvider('https://www.example-stream.tv/game/1')).toMatchObject({ id: 'other', name: 'example-stream.tv' });
+        expect(videoProvider('https://notyoutube.com/x').id).toBe('other');
+    });
+
+    it('uses labels, and numbers the links without one', () => {
+        expect(videoTitles([
+            { Url: 'https://youtu.be/a', Label: '' },
+            { Url: 'https://youtu.be/b', Label: '' },
+            { Url: 'https://app.veo.co/m/1', Label: 'Full match' },
+            { Url: 'https://www.hudl.com/v/1', Label: '' }
+        ])).toEqual([ 'Part 1', 'Part 2', 'Full match', 'Part 3' ]);
+        expect(videoTitles([ { Url: 'https://app.veo.co/m/1', Label: '' } ])).toEqual([ 'Match video' ]);
+    });
+});
+
+describe('youTubeId', () => {
+    it('reads the id from every YouTube link shape', () => {
+        expect(youTubeId('https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=42')).toBe('dQw4w9WgXcQ');
+        expect(youTubeId('https://youtu.be/dQw4w9WgXcQ?si=x')).toBe('dQw4w9WgXcQ');
+        expect(youTubeId('https://m.youtube.com/shorts/dQw4w9WgXcQ')).toBe('dQw4w9WgXcQ');
+        expect(youTubeId('https://www.youtube.com/live/dQw4w9WgXcQ')).toBe('dQw4w9WgXcQ');
+    });
+
+    it('gives no id or thumbnail for channels, playlists or other sites', () => {
+        expect(youTubeId('https://www.youtube.com/@westchester')).toBeNull();
+        expect(youTubeId('https://www.youtube.com/playlist?list=PL123')).toBeNull();
+        expect(videoThumbnail('https://app.veo.co/matches/abc/')).toBeNull();
+        expect(videoThumbnail('https://youtu.be/dQw4w9WgXcQ')).toBe('https://i.ytimg.com/vi/dQw4w9WgXcQ/hqdefault.jpg');
     });
 });

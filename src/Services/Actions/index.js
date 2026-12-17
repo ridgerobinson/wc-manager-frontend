@@ -138,6 +138,19 @@ export const DeleteMatchEvent = ({ MatchEventId }) => async dispatch => {
     return {};
 }
 
+export const DeleteMatchVideo = ({ MatchVideoId }) => async dispatch => {
+    dispatch({ type: TRYING_GET_DATA });
+
+    const response = await axiosInstance.post(`${BASE_API}matches/deleteMatchVideo`, { MatchVideoId }, { showSuccessToast: true });
+
+    if (response.data.Response === 1) {
+        dispatch({ type: TRYING_GET_DATA_SUCCESS });
+        return { Success: true };
+    } else dispatch({ type: TRYING_GET_DATA_ERROR, payload: response.data.ErrorMessage });
+
+    return {};
+}
+
 export const DeletePlayer = ({ PlayerId }) => async dispatch => {
     dispatch({ type: TRYING_GET_DATA });
   
@@ -300,11 +313,11 @@ export const GetMatchDetails = ({ MatchId }) => async dispatch => {
     const response = await axiosInstance.post(`${BASE_API}matches/match`, { ...data });
   
     if (response.data.Response === 1) {
-        var { MatchDetails, MatchRoster, MatchStats } = response.data;
+        var { MatchDetails, MatchRoster, MatchStats, MatchVideos = [] } = response.data;
         
         dispatch({ type: TRYING_GET_DATA_SUCCESS });
         
-        return { MatchDetails, MatchRoster, MatchStats };
+        return { MatchDetails, MatchRoster, MatchStats, MatchVideos };
     } else dispatch({ type: TRYING_GET_DATA_ERROR, payload: response.data.ErrorMessage });
 
     return {};
@@ -573,6 +586,19 @@ export const InsertEditMatchEvent = ({ MatchEventId, MatchEvents, MatchEventType
         dispatch({ type: TRYING_GET_DATA_SUCCESS });
         
         return {};
+    } else dispatch({ type: TRYING_GET_DATA_ERROR, payload: response.data.ErrorMessage });
+
+    return {};
+}
+
+export const InsertEditMatchVideo = ({ Label, MatchId, MatchVideoId, Url }) => async dispatch => {
+    dispatch({ type: TRYING_GET_DATA });
+
+    const response = await axiosInstance.post(`${BASE_API}matches/insertEditMatchVideo`, { Label, MatchId, MatchVideoId, Url }, { showSuccessToast: true });
+
+    if (response.data.Response === 1) {
+        dispatch({ type: TRYING_GET_DATA_SUCCESS });
+        return { Success: true };
     } else dispatch({ type: TRYING_GET_DATA_ERROR, payload: response.data.ErrorMessage });
 
     return {};

@@ -3,8 +3,9 @@ import { formatMatchResult, shootoutToSave } from '../../Utils/matchResult';
 import { connect } from 'react-redux';
 import { useParams } from 'react-router-dom';
 import history from '../../history';
-import { DeleteMatch, DeleteMatchEvent, GetEvents, GetGoalTypes, GetLocations, GetMatchDetails, GetMatchEventTypes, GetMatchStatuses, GetMatchTypes, GetPlayers, GetTeams, InsertEditMatch, InsertEditMatchEvent, InsertEditMatchRoster } from '../../Services/Actions';
+import { DeleteMatch, DeleteMatchEvent, DeleteMatchVideo, GetEvents, GetGoalTypes, GetLocations, GetMatchDetails, GetMatchEventTypes, GetMatchStatuses, GetMatchTypes, GetPlayers, GetTeams, InsertEditMatch, InsertEditMatchEvent, InsertEditMatchRoster, InsertEditMatchVideo } from '../../Services/Actions';
 
+import MatchVideos from '../../Components/MatchVideos';
 import Timeline from '../../Components/Timeline';
 import RecordCard from '../../Components/RecordCard';
 import ScoreInput from '../../Components/ScoreInput';
@@ -116,6 +117,7 @@ class MatchDetail extends React.Component {
         MatchRoster: [],
         MatchRoster_Original: '',
         MatchStats: [],
+        MatchVideos: [],
 
         ShowEditMatchEvent: false,
         ShowEditMatchEvent_Data: {},
@@ -404,10 +406,17 @@ class MatchDetail extends React.Component {
         MatchId = +MatchId;
 
         this.setState({ Loading: true }, () => {
-            this.props.GetMatchDetails({ MatchId }).then(({ MatchDetails, MatchRoster, MatchStats }) => {
+            this.props.GetMatchDetails({ MatchId }).then(({ MatchDetails, MatchRoster, MatchStats, MatchVideos }) => {
                 var MatchRoster_Original = MatchRoster.map(({ PlayerId }) => PlayerId).sort((a, b) => a - b).join(',');
-                this.setState({ Loading: false, MatchDetails, MatchRoster, MatchRoster_Original, MatchStats });
+                this.setState({ Loading: false, MatchDetails, MatchRoster, MatchRoster_Original, MatchStats, MatchVideos });
             });
+        });
+    }
+
+    // Refreshes only the video list, so the page doesn't flash its loading spinner
+    onReloadMatchVideos = () => {
+        this.props.GetMatchDetails({ MatchId: +this.props.MatchId }).then(({ MatchVideos }) => {
+            if (MatchVideos) this.setState({ MatchVideos });
         });
     }
 
@@ -1434,6 +1443,16 @@ class MatchDetail extends React.Component {
 
                 <Box sx={{ height: { xs: 32, sm: 60 } }} />
 
+                <MatchVideos
+                    MatchId={this.props.MatchId}
+                    Videos={this.state.MatchVideos}
+                    onSave={this.props.InsertEditMatchVideo}
+                    onDelete={this.props.DeleteMatchVideo}
+                    onChanged={this.onReloadMatchVideos}
+                />
+
+                <Box sx={{ height: { xs: 32, sm: 60 } }} />
+
                 {this.renderMatchRoster()}
 
                 {this.renderEditEvent()}
@@ -1450,4 +1469,4 @@ const mapStateToProps = state => {
     }
 }
 
-export default connect(mapStateToProps, { DeleteMatch, DeleteMatchEvent, GetEvents, GetGoalTypes, GetLocations, GetMatchDetails, GetMatchEventTypes, GetMatchStatuses, GetMatchTypes, GetPlayers, GetTeams, InsertEditMatch, InsertEditMatchEvent, InsertEditMatchRoster })(MatchDetailWrapper);
+export default connect(mapStateToProps, { DeleteMatch, DeleteMatchEvent, DeleteMatchVideo, GetEvents, GetGoalTypes, GetLocations, GetMatchDetails, GetMatchEventTypes, GetMatchStatuses, GetMatchTypes, GetPlayers, GetTeams, InsertEditMatch, InsertEditMatchEvent, InsertEditMatchRoster, InsertEditMatchVideo })(MatchDetailWrapper);
